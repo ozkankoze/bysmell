@@ -2,7 +2,7 @@
    VERİ KATMANI (seed) — tüm ürünler TEMSİLİDİR.
    Gerçek backend'e geçişte bu dosya API çağrılarıyla değiştirilir.
    ========================================================== */
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 
 const FAMILIES = {
   odunsu:   {label:"Odunsu",   desc:"Sedir, sandal ağacı ve vetiverle sıcak, toprak hissi veren derinlik.", color:"#7A5436", icon:"wood"},
@@ -87,7 +87,7 @@ const SEED_PRODUCTS = [
   profile:{fresh:10,sweet:1,woody:4,spicy:2,intensity:4}, occasions:["gunluk","is"], seasons:["yaz","ilkbahar"],
   short:"Tuzlu rüzgâr, güneşli taşlar ve limon kabuğu.",
   desc:"Deniz notaları ve limonla açılan ferah bir kıyı hissi. Lavanta ve yeşil çay kalpte serinlik sağlar; vetiver ve sedir temiz, erkeksi bir iz bırakır.",
-  variants:[V(50,1390,28,6),V(100,1990,14,4)], isNew:false, published:true, created:"2026-04-11",
+  variants:[V(50,1390,28,6),V(100,1990,14,4)], isNew:false, published:false, noPhoto:true, created:"2026-04-11",
   img:{shape:"flask",liquid:"#9FC3C6",cap:"silver",bg:["#E4E8E4","#BFC9C6"],acc:"#8FA3A4"}},
  {id:"p08", code:"08", name:"Kadife Vanilya", gender:"kadin", family:"oryantal", conc:"EDP", intensity:"yogun",
   notes:{top:["Pembe Biber","Bergamot"], heart:["Süsen","Yasemin"], base:["Vanilya","Tonka Fasulyesi","Karamel"]},
@@ -108,7 +108,7 @@ const SEED_PRODUCTS = [
   profile:{fresh:8,sweet:4,woody:5,spicy:1,intensity:5}, occasions:["gunluk","is"], seasons:["yaz","ilkbahar"],
   short:"Akdeniz bahçesinde, sıcak bir öğleden sonra incir ağacının gölgesi.",
   desc:"Yeşil incir yaprağı ve bergamotla canlı bir açılış. Yeşil çay ve süsen kalpte sakin bir zarafet; sedir ve misk ten kokusuna yakın bir kapanış sunar.",
-  variants:[V(50,1690,18,4),V(100,2390,9,2)], isNew:false, published:true, created:"2026-06-05",
+  variants:[V(50,1690,18,4),V(100,2390,9,2)], isNew:false, published:false, noPhoto:true, created:"2026-06-05",
   img:{shape:"trapezoid",liquid:"#B7C08A",cap:"wood",bg:["#E7E6D6","#C2C0A3"],acc:"#7E8150"}},
  {id:"p11", code:"11", name:"Gül & Tütsü", gender:"unisex", family:"oryantal", conc:"EDP", intensity:"yogun",
   notes:{top:["Ahududu","Safran"], heart:["Gül","Paçuli"], base:["Tütsü","Labdanum"]},
@@ -122,7 +122,7 @@ const SEED_PRODUCTS = [
   profile:{fresh:2,sweet:7,woody:5,spicy:7,intensity:8}, occasions:["gece","ozel"], seasons:["kis","sonbahar"],
   short:"Kavrulmuş kahve, tarçın ve tonka ile gece yarısı sıcaklığı.",
   desc:"Kakule ve mandalinanın canlı açılışı, taze kavrulmuş kahve ve tarçının baharatlı kalbine yol açar. Tonka, vanilya ve sedir koyu ve davetkâr bir kapanış yapar.",
-  variants:[V(50,1890,15,3),V(100,2690,7,2)], isNew:false, published:true, created:"2026-01-25",
+  variants:[V(50,1890,15,3),V(100,2690,7,2)], isNew:false, published:false, noPhoto:true, created:"2026-01-25",
   img:{shape:"cylinder",liquid:"#4A2A18",cap:"gold",bg:["#E2D3C2","#A88B6E"],acc:"#B08D57"}},
  {id:"p13", code:"13", name:"Kırmızı Meyveler", gender:"kadin", family:"meyvemsi", conc:"EDP", intensity:"dengeli",
   notes:{top:["Siyah Frenk Üzümü","Ahududu"], heart:["Gül","Şakayık"], base:["Misk","Amber"]},
@@ -136,14 +136,14 @@ const SEED_PRODUCTS = [
   profile:{fresh:4,sweet:5,woody:4,spicy:1,intensity:5}, occasions:["is","gunluk","ozel"], seasons:["ilkbahar","sonbahar"],
   short:"Pudralı süsen ve kremsi sandal ağacıyla sessiz bir zarafet.",
   desc:"Bergamot ve armutla yumuşak bir açılış; kalpte süsen ve gülün pudralı zarafeti. Misk ve sandal ağacı kokuyu kremsi ve sakin bir ten izine dönüştürür.",
-  variants:[V(30,1290,14,0),V(50,1890,10,0),V(100,2690,0,0)], isNew:false, published:true, created:"2026-05-03",
+  variants:[V(30,1290,14,0),V(50,1890,10,0),V(100,2690,0,0)], isNew:false, published:false, noPhoto:true, created:"2026-05-03",
   img:{shape:"trapezoid",liquid:"#D8C2D6",cap:"ivory",bg:["#EEE5EA","#CDBCC7"],acc:"#A38BA6"}},
  {id:"p15", code:"15", name:"Zencefil & Vetiver", gender:"erkek", family:"baharatli", conc:"EDT", intensity:"dengeli",
   notes:{top:["Zencefil","Greyfurt"], heart:["Lavanta","Kakule"], base:["Vetiver","Sedir"]},
   profile:{fresh:7,sweet:2,woody:6,spicy:7,intensity:5}, occasions:["gunluk","is"], seasons:["ilkbahar","yaz","sonbahar"],
   short:"Taze zencefilin enerjisi, vetiverin topraksı ağırlığıyla.",
   desc:"Zencefil ve greyfurt ile canlandırıcı bir başlangıç. Lavanta ve kakule kokuya aromatik bir zarafet katar; vetiver ve sedir net ve modern bir iz bırakır.",
-  variants:[V(50,1490,22,5),V(100,2190,11,3)], isNew:false, published:true, created:"2026-04-28",
+  variants:[V(50,1490,22,5),V(100,2190,11,3)], isNew:false, published:false, noPhoto:true, created:"2026-04-28",
   img:{shape:"tall",liquid:"#C59A52",cap:"wood",bg:["#E8E0D0","#C3B08C"],acc:"#8A6A36"}},
  {id:"p16", code:"16", name:"Sandal Sütü", gender:"unisex", family:"odunsu", conc:"EDP", intensity:"dengeli",
   notes:{top:["Kakule","Mandalina"], heart:["Sandal Ağacı","Süsen"], base:["Misk","Vanilya"]},
@@ -164,21 +164,21 @@ const SEED_PRODUCTS = [
   profile:{fresh:5,sweet:5,woody:5,spicy:3,intensity:5}, occasions:["gunluk","ozel"], seasons:["ilkbahar","yaz","sonbahar","kis"],
   short:"5 × 10 ml: koleksiyonun farklı ailelerinden seçilmiş deneme seti.",
   desc:"Kendi imza kokusunu arayanlar için beş farklı koku ailesinden seçilmiş 10 ml’lik şişeler. Hediye kutusunda, deneme kartlarıyla birlikte sunulur. (Demo set içeriği temsilidir.)",
-  variants:[V(50,1490,25,6)], volLabel:"5 × 10 ml", isNew:true, published:true, created:"2026-12-05",
+  variants:[V(50,1490,25,6)], volLabel:"5 × 10 ml", isNew:true, published:false, noPhoto:true, created:"2026-12-05",
   img:{shape:"set",liquid:"#C9852F",cap:"gold",bg:["#EEE3D1","#D1BB98"],acc:"#B08D57"}},
  {id:"s02", code:"S2", name:"İkili İmza Kutusu", type:"set", gender:"unisex", family:"odunsu", conc:"EDP", intensity:"dengeli",
   notes:{top:["Bergamot","Kakule"], heart:["Sandal Ağacı","Gül"], base:["Misk","Amber"]},
   profile:{fresh:4,sweet:5,woody:7,spicy:3,intensity:6}, occasions:["ozel","gece"], seasons:["sonbahar","kis"],
   short:"2 × 50 ml: biri gündüz, biri gece için iki tamamlayıcı koku.",
   desc:"Gündüz ve gece için birbirini tamamlayan iki koku; ipek kurdeleli, mıknatıslı kapaklı hediye kutusunda. (Demo set içeriği temsilidir.)",
-  variants:[V(100,3290,8,2)], volLabel:"2 × 50 ml", isNew:false, published:true, created:"2026-10-20",
+  variants:[V(100,3290,8,2)], volLabel:"2 × 50 ml", isNew:false, published:false, noPhoto:true, created:"2026-10-20",
   img:{shape:"set2",liquid:"#8E6A3F",cap:"black",bg:["#E6DCCD","#BDA889"],acc:"#B08D57"}},
  {id:"s03", code:"S3", name:"Ritüel Seti", type:"set", gender:"kadin", family:"ciceksi", conc:"EDP", intensity:"hafif",
   notes:{top:["Mandalina","Şeftali"], heart:["Yasemin","Şakayık"], base:["Misk","Vanilya"]},
   profile:{fresh:5,sweet:6,woody:2,spicy:1,intensity:4}, occasions:["gunluk","ozel"], seasons:["ilkbahar","yaz"],
   short:"50 ml parfüm + 10 ml seyahat boyu + parfümlü vücut losyonu.",
   desc:"Günlük ritüeli tamamlayan üçlü: 50 ml parfüm, çantada taşınabilir 10 ml seyahat şişesi ve aynı kokuda vücut losyonu. (Demo set içeriği temsilidir.)",
-  variants:[V(50,2190,12,3)], volLabel:"50 ml + 10 ml + losyon", isNew:false, published:true, created:"2026-09-01",
+  variants:[V(50,2190,12,3)], volLabel:"50 ml + 10 ml + losyon", isNew:false, published:false, noPhoto:true, created:"2026-09-01",
   img:{shape:"set",liquid:"#E9C9B4",cap:"rose",bg:["#F3E6DD","#DDC0AE"],acc:"#C98E8E"}}
 ];
 
@@ -201,17 +201,17 @@ const SEED_COUPONS = [
 ];
 
 const SEED_CONTENT = {
-  announcement:"Demo kampanya · 1.500 TL üzeri ücretsiz kargo · BYSMELL10 kodu ile %10 indirim",
-  heroEyebrow:"Yeni sezon · Konsept koleksiyon",
-  heroTitle:"İmzanız, kokunuz.",
-  heroText:"Karakterinizi yansıtan kokuları keşfedin. Her nota, size ait bir hikâye anlatsın.",
+  announcement:"",
+  heroEyebrow:"Konsept koleksiyon",
+  heroTitle:"Kendinize ait bir iz bırakın.",
+  heroText:"Karakterinizi tamamlayan kokuları keşfedin.",
   storyTitle:"Koku, kelimelerden önce konuşur.",
   storyText:"Bir parfüm, odaya sizden önce girer ve siz çıktıktan sonra da kalır. Bir anıyı geri getirir, bir duyguyu tamamlar, bir karakteri sessizce anlatır. Bu deneyimde amacımız size bir şişe satmaktan çok, kendi imzanızı bulmanıza eşlik etmek.",
   collections:[
     {id:"imza", name:"İmza Koleksiyonu", desc:"Koleksiyonun karakterini belirleyen, derin ve kalıcı kokular.", items:["p01","p05","p08","p09","p11"]},
-    {id:"akdeniz", name:"Akdeniz Işığı", desc:"Güneş, deniz ve bahçelerden ilham alan ferah ve meyvemsi yorumlar.", items:["p04","p06","p07","p10","p13"]},
-    {id:"gece", name:"Gece Ritüeli", desc:"Akşam saatleri için sıcak, baharatlı ve sarmalayıcı kokular.", items:["p02","p12","p16","p17","p11"]}
+    {id:"akdeniz", name:"Akdeniz Işığı", desc:"Güneş, bahçeler ve olgun meyvelerden ilham alan ferah ve parlak yorumlar.", items:["p04","p06","p13","p03"]},
+    {id:"gece", name:"Gece Ritüeli", desc:"Akşam saatleri için sıcak, baharatlı ve sarmalayıcı kokular.", items:["p02","p16","p17","p11"]}
   ],
   catDesc:{kadin:"Çiçeksi, meyvemsi ve oryantal yorumlarla kadın koleksiyonu.", erkek:"Odunsu, ferah ve baharatlı karakterlerle erkek koleksiyonu.", unisex:"Kalıplara sığmayan, herkesin imzası olabilecek kokular.", "hediye-setleri":"Özenle hazırlanmış kutular ve keşif setleri."},
-  banners:[{id:"b1", title:"Yılbaşı hediye rehberi", text:"Bütçeye göre hediye önerileri ve ücretsiz hediye paketi.", link:"#/hediye", active:true}]
+  banners:[{id:"b1", title:"İmza Koleksiyonu", text:"Koleksiyonun karakterini belirleyen, derin ve kalıcı kokular.", link:"#/koleksiyon/imza", active:true}]
 };

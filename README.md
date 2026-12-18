@@ -3,19 +3,14 @@
 Tek dosyalık çalışan demo: `dist/index.html` (sunucu gerektirmez; çevrimdışı çalışır, yalnızca Google Fonts çevrimiçi yüklenir).
 Yeniden derlemek için: `python3 build.py`
 
-## Modüller (src/)
-- `data.js` — veri katmanı (20 temsili ürün, mağazalar, kuponlar, içerik). Gerçek backend'de API ile değiştirilir.
-- `images.js` — özgün SVG şişe, nota, sahne, harita ve grafik üreticisi.
-- `core.js` — LocalStorage veri deposu, yönlendirici, sepet/kupon/kargo hesapları, arama, ortak bileşenler.
-- `shop.js` — müşteri sayfaları (ana sayfa, listeleme+filtre, ürün, koku bulucu, hediye, mağazalar, sepet, ödeme, hesap).
-- `admin.js` — yönetim paneli (#/admin).
+## Sürüm 2 — editoryal tasarım + görsel paketi
+- Görseller: `images/bysmell/` (yapay zekâ ile üretilmiş temsili konsept fotoğraflar; `sm/` 560 px kopyalar). Kaynak talimat: `images/CLAUDE_TALIMAT.md`.
+- Görseli olmayan 8 demo ürün (3 set dahil) bu sunumda yayından kaldırıldı; yönetim panelinde "Görsel yok" olarak görünür.
+- Önceki tasarım `v1-arsiv` dalında korunuyor.
 
-## Notlar
-- Ürünler, fiyatlar, stoklar ve görseller temsilidir. Ödeme simülasyondur, kart verisi toplanmaz.
-- `noindex` meta etiketi ekli.
-- Next.js'e taşımada: data.js → API/DB, core.js store → Zustand/React Query, sayfalar → app router route'ları.
+## Modüller (src/)
+- `data.js` veri katmanı · `images.js` ikonlar, grafik ve fotoğraf katmanı · `core.js` depo, yönlendirici, sepet, arama · `shop.js` müşteri sayfaları · `admin.js` yönetim paneli.
+- Derleme: `python3 build.py` → `index.html`.
 
 ## Yayın (Vercel)
-- Statik site; build komutu gerekmez (Framework: Other, Output: kök dizin).
-- `vercel.json` tüm yanıtlara `X-Robots-Tag: noindex, nofollow` ekler; `index.html` içinde `<meta name="robots" content="noindex">` var.
-- Kaynak değişince: `python3 build.py` → `index.html` yeniden üretilir.
+- Statik site; build komutu yok. `vercel.json` tüm yanıtlara `X-Robots-Tag: noindex, nofollow` ekler; sayfada `meta robots noindex` var.

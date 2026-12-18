@@ -6,11 +6,11 @@ UI.adm = {sample:true, osf:"", odf:"", oq:"", pq:"", pcat:"", ptab:"urunler"};
 const ADM_NAV = [["", "Dashboard","chart"],["urunler","Ürünler","box"],["siparisler","Siparişler","bag"],["magazalar","Mağazalar","store"],["kampanyalar","Kampanyalar","tag"],["icerik","İçerik","file"]];
 function admShell(sec, title, inner, actions){
   return `<div class="adm">
-   <div class="adm-m-head"><button class="icon-btn" style="color:#fff" data-act="adm-menu" aria-label="Menü">${ic("menu")}</button><span class="serif" style="font-size:22px;color:#D4B67C">bySmell · Panel</span><a class="icon-btn" style="color:#fff" href="#/" aria-label="Mağazaya dön">${ic("home")}</a></div>
-   <aside id="adm-aside">${logo(true)}<div class="tiny" style="padding:0 12px 14px;color:#8F7C62;letter-spacing:.14em;text-transform:uppercase">Yönetim paneli · Demo</div>
+   <div class="adm-m-head"><button class="icon-btn" data-act="adm-menu" aria-label="Menü">${ic("menu")}</button><span class="logo" style="font-size:20px">bySmell<sup>®</sup></span><a class="icon-btn" href="#/" aria-label="Mağazaya dön">${ic("home")}</a></div>
+   <aside id="adm-aside">${logo()}<div class="admsub">Yönetim paneli · demo</div>
      ${ADM_NAV.map(([k,l,i])=>`<a href="#/admin${k?"/"+k:""}" class="${sec===k?'on':''}">${ic(i)}${l}</a>`).join("")}
      <div class="sep"></div><a href="#/">${ic("home")}Mağazaya dön</a><a href="#" data-act="reset">${ic("refresh")}Demo verilerini sıfırla</a>
-     <div style="margin-top:auto;padding:14px 12px;font-size:11.5px;color:#8F7C62;line-height:1.5">Demo erişim: herkese açık, gerçek yetkilendirme yoktur. Canlı sürümde rol bazlı giriş (yönetici, mağaza sorumlusu) kullanılır.</div></aside>
+     <div class="foot">Demo erişim: herkese açık, gerçek yetkilendirme yoktur. Canlı sürümde rol bazlı giriş (yönetici, mağaza sorumlusu) kullanılır.</div></aside>
    <main><div class="top"><div><h1>${title}</h1><span class="note" style="margin-top:8px">${ic("info")} Demo verisi — değişiklikler bu tarayıcıda saklanır ve mağaza arayüzüne anında yansır</span></div><div style="display:flex;gap:10px;flex-wrap:wrap">${actions||""}</div></div>${inner}</main></div>`;
 }
 const storeName = id => (DB.stores.find(s=>s.id===id)||{}).name || id;
@@ -57,8 +57,8 @@ on(/^\/admin\/urunler$/, ()=>{
   return admShell("urunler","Ürünler", admPTabs()+`
    <div class="acard"><div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap"><input class="mini-in" style="width:240px;height:40px" placeholder="Ürün ara…" value="${esc(A.pq)}" data-in="adm-pq"><select class="select" data-ch="adm-pcat"><option value="">Tüm kategoriler</option>${Object.entries(GENDERS).map(([k,l])=>`<option value="${k}" ${A.pcat===k?"selected":""}>${l}</option>`).join("")}<option value="set" ${A.pcat==="set"?"selected":""}>Hediye setleri</option></select><span class="small muted" style="align-self:center">${list.length} ürün</span></div>
    <div class="tscroll"><table class="t"><thead><tr><th></th><th>Ürün</th><th>Aile</th><th>Varyant · fiyat · depo stok</th><th>Yayında</th><th></th></tr></thead><tbody>
-   ${list.map(p=>`<tr><td style="width:56px"><div style="width:44px;aspect-ratio:4/5;background:var(--cream);overflow:hidden">${productSVG(p,"studio")}</div></td>
-     <td><b style="font-weight:500">${esc(p.name)}</b><div class="tiny muted">Nº ${p.code} · ${GENDERS[p.gender]}${p.type==="set"?" · Set":""}${p.isNew?" · Yeni":""}</div></td><td>${famLabel(p.family)}</td>
+   ${list.map(p=>`<tr><td style="width:56px"><div class="athumb">${productPhoto(p)}</div></td>
+     <td><b style="font-weight:500">${esc(p.name)}</b><div class="tiny muted">Nº ${p.code} · ${GENDERS[p.gender]}${p.type==="set"?" · Set":""}${!hasProductPhoto(p)?' · <span style="color:#B45309">Görsel yok</span>':""}</div></td><td>${famLabel(p.family)}</td>
      <td>${p.variants.map((v,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:3px 0;white-space:nowrap"><span class="small" style="width:46px">${v.ml} ml</span><input class="mini-in" type="number" min="0" value="${v.price}" data-ch="adm-qp" data-id="${p.id}" data-i="${i}" aria-label="${esc(p.name)} ${v.ml} ml fiyat"><span class="tiny muted">TL</span><input class="mini-in" style="width:58px" type="number" min="0" value="${v.stock.depo||0}" data-ch="adm-qs" data-id="${p.id}" data-i="${i}" aria-label="${esc(p.name)} ${v.ml} ml depo stok"><span class="tiny muted">adet</span></div>`).join("")}</td>
      <td><label class="switch"><input type="checkbox" ${p.published?"checked":""} data-ch="adm-pub" data-id="${p.id}" aria-label="Yayında"><i></i></label></td>
      <td style="white-space:nowrap"><button class="btn ghost sm" data-act="adm-pedit" data-id="${p.id}">${ic("edit")} Düzenle</button> <a class="icon-btn" href="#/urun/${p.slug}" title="Mağazada gör" aria-label="Mağazada gör">${ic("eye")}</a> <button class="icon-btn" data-act="adm-pdel" data-id="${p.id}" title="Sil" aria-label="Sil">${ic("trash")}</button></td></tr>`).join("")}
@@ -84,11 +84,11 @@ function productForm(p){
   const stores = DB.stores;
   const sel = (n,o,v)=>`<select name="${n}" ${n.startsWith("img")?'data-ch="adm-img"':""}>${Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?"selected":""}>${l}</option>`).join("")}</select>`;
   return `<form data-form="adm-product" class="aform" data-id="${p.id}">
-   <div class="field full" style="display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:start"><div id="pe-prev" style="aspect-ratio:4/5;background:var(--cream);overflow:hidden">${productSVG(p,"studio")}</div>
-     <div class="aform" style="grid-template-columns:1fr 1fr"><div class="field full"><label>Görsel yönetimi — şişe formu</label>${sel("img_shape",{square:"Kare",tall:"Uzun",round:"Yuvarlak",flask:"Matara",cylinder:"Silindir",dome:"Kubbe",faceted:"Faset",trapezoid:"Trapez",set:"Set kutusu",set2:"İkili kutu"},p.img.shape)}</div>
-     <div class="field"><label>Sıvı rengi</label><input type="color" name="img_liquid" value="${p.img.liquid}" data-ch="adm-img"></div><div class="field"><label>Kapak</label>${sel("img_cap",{gold:"Altın",silver:"Gümüş",black:"Siyah",wood:"Ahşap",ivory:"Fildişi",rose:"Pudra",stone:"Taş"},p.img.cap)}</div>
-     <div class="field"><label>Arka plan 1</label><input type="color" name="img_bg0" value="${p.img.bg[0]}" data-ch="adm-img"></div><div class="field"><label>Arka plan 2</label><input type="color" name="img_bg1" value="${p.img.bg[1]}" data-ch="adm-img"></div>
-     <div class="field full tiny muted">Canlı sürümde bu alan fotoğraf yükleme (WebP/AVIF dönüştürme ve boyutlandırma) ile çalışır.</div></div></div>
+   <div class="field full"><label>Görsel yönetimi</label><div class="pimg"><div class="th" id="pe-prev">${p.id?productPhoto(p):'<div class="ph"><span>Görsel yok</span></div>'}</div>
+     <div style="display:grid;gap:10px;font-size:13px;color:#57534E"><span>${p.id&&hasImg(photoFile(p))&&!p.photoData?`Paket görseli: <code>images/bysmell/${photoFile(p)}.webp</code>`:p.photoData?"Panelden yüklenen görsel":"Bu ürün için görsel paketi dosyası yok; ürün yayına alınırsa boş görsel alanı gösterilir."}</span>
+       <label class="btn ghost sm" style="justify-self:start;cursor:pointer">${ic("upload")} Görsel yükle (4:5)<input type="file" accept="image/*" data-ch="adm-upload" style="display:none"></label>
+       ${p.photoData?`<button type="button" class="link" style="justify-self:start" data-act="adm-imgreset">Paket görseline dön</button>`:""}
+       <span class="tiny">Demo: görsel tarayıcıda küçültülüp yalnızca bu cihazda saklanır. Canlı sürümde görsel depolama (CDN) ve WebP/AVIF dönüştürme kullanılır.</span><input type="hidden" name="photoData" value=""></div></div></div>
    <div class="field"><label>Ürün adı</label><input name="name" value="${esc(p.name)}" required></div>
    <div class="field"><label>Kod</label><input name="code" value="${esc(p.code)}" required></div>
    <div class="field"><label>Kategori</label>${sel("gender",GENDERS,p.gender)}</div>
@@ -116,7 +116,8 @@ Object.assign(ACT, {
   "adm-addvar": ()=>{ const tb=$("#var-tbl tbody"); const tmp=document.createElement("tbody"); tmp.innerHTML=varRow({ml:100,price:1990,stock:{depo:0}}, DB.stores); tb.appendChild(tmp.firstElementChild); },
   "adm-delvar": t=>{ if($$("#var-tbl .vrow").length<=1){ toast("En az bir varyant gerekli","info"); return; } t.closest("tr").remove(); }
 });
-CH["adm-img"] = ()=>{ const f=$('[data-form="adm-product"]'); const img={shape:f.img_shape.value, liquid:f.img_liquid.value, cap:f.img_cap.value, bg:[f.img_bg0.value,f.img_bg1.value]}; $("#pe-prev").innerHTML = productSVG({name:f.name.value||"Önizleme", code:f.code.value, img, notes:{top:[],heart:[],base:[]}},"studio"); };
+CH["adm-upload"] = t=>{ const file=t.files&&t.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{ const im=new Image(); im.onload=()=>{ const W=560,H=700, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d"); const r=Math.max(W/im.width,H/im.height), w=im.width*r, h=im.height*r; g.drawImage(im,(W-w)/2,(H-h)/2,w,h); const url=c.toDataURL("image/webp",.82); const f=$('[data-form="adm-product"]'); f.photoData.value=url; $("#pe-prev").innerHTML=`<img src="${url}" alt="Önizleme">`; toast("Görsel hazır — kaydetmeyi unutmayın"); }; im.src=rd.result; }; rd.readAsDataURL(file); };
+ACT["adm-imgreset"] = ()=>{ const f=$('[data-form="adm-product"]'); f.photoData.value="__reset"; $("#pe-prev").innerHTML='<div class="ph"><span>Paket görseli kullanılacak</span></div>'; };
 FORMS["adm-product"] = f=>{
   const id = f.dataset.id; const name = f.name.value.trim();
   if(name.length<2){ toast("Ürün adı gerekli","info"); return; }
@@ -128,10 +129,11 @@ FORMS["adm-product"] = f=>{
     notes:{top:split(f.n_top.value), heart:split(f.n_heart.value), base:split(f.n_base.value)},
     profile:Object.fromEntries(["fresh","sweet","woody","spicy","intensity"].map(k=>[k,+f["pr_"+k].value])),
     occasions:Object.keys(OCCASIONS).filter(k=>f["occ_"+k].checked), seasons:Object.keys(SEASONS).filter(k=>f["sea_"+k].checked),
-    variants:variants.sort((a,b)=>a.ml-b.ml), img:{shape:f.img_shape.value, liquid:f.img_liquid.value, cap:f.img_cap.value, bg:[f.img_bg0.value,f.img_bg1.value]} };
+    variants:variants.sort((a,b)=>a.ml-b.ml) };
+  if(f.photoData.value==="__reset") data.photoData = undefined; else if(f.photoData.value) data.photoData = f.photoData.value;
   if(data.type==="set" && variants.length===1) data.volLabel = (P(id)||{}).volLabel || variants[0].ml+" ml set";
   let slug = slugify(name); if(DB.products.some(x=>x.slug===slug && x.id!==id)) slug += "-"+data.code.toLowerCase();
-  if(id){ const p=P(id); Object.assign(p, data, {slug}); if(!data.type) delete p.type; toast("Ürün kaydedildi — mağaza arayüzüne yansıdı"); }
+  if(id){ const p=P(id); if(!p.photo && p.slug!==slug && hasImg(p.slug)) data.photo = p.slug; Object.assign(p, data, {slug}); if(!data.type) delete p.type; if(p.photoData===undefined) delete p.photoData; toast("Ürün kaydedildi — mağaza arayüzüne yansıdı"); }
   else { DB.products.push({...data, id:"u"+Date.now().toString(36), slug, created:today()}); toast(data.published?"Ürün oluşturuldu ve yayına alındı":"Ürün taslak olarak oluşturuldu"); }
   save(); closeModal(); route();
 };
@@ -210,7 +212,7 @@ FORMS["adm-sstock"] = f=>{ const sid=f.dataset.id; DB.products.forEach(p=>p.vari
 on(/^\/admin\/kampanyalar$/, ()=>{
   setMeta("Kampanya yönetimi"); const t=today();
   return admShell("kampanyalar","Kampanyalar", `<div class="acard"><div class="tscroll"><table class="t"><thead><tr><th>Kod</th><th>İndirim</th><th>Min. sipariş</th><th>Tarih aralığı</th><th>Durum</th><th>Aktif</th><th></th></tr></thead><tbody>
-   ${DB.coupons.map((c,i)=>{ const live=c.active&&(!c.start||t>=c.start)&&(!c.end||t<=c.end); return `<tr><td><b style="font-weight:500;letter-spacing:.06em">${esc(c.code)}</b><div class="tiny muted">${esc(c.note||"")}</div></td><td>${c.type==="percent"?"%"+c.value:fmtTL(c.value)}</td><td>${fmtTL(c.min||0)}</td><td class="small">${c.start||"—"} → ${c.end||"—"}</td><td><span class="st ${live?'s-done':c.active?'s-prep':'s-cancel'}">${live?"Geçerli":c.active?"Tarih dışı":"Pasif"}</span></td>
+   ${DB.coupons.map((c,i)=>{ const live=c.active&&(!c.start||t>=c.start)&&(!c.end||t<=c.end); return `<tr><td><b style="font-weight:700">${esc(c.code)}</b><div class="tiny muted">${esc(c.note||"")}</div></td><td>${c.type==="percent"?"%"+c.value:fmtTL(c.value)}</td><td>${fmtTL(c.min||0)}</td><td class="small">${c.start||"—"} → ${c.end||"—"}</td><td><span class="st ${live?'s-done':c.active?'s-prep':'s-cancel'}">${live?"Geçerli":c.active?"Tarih dışı":"Pasif"}</span></td>
    <td><label class="switch"><input type="checkbox" ${c.active?"checked":""} data-ch="adm-cact" data-i="${i}" aria-label="Aktif"><i></i></label></td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="adm-cedit" data-i="${i}">${ic("edit")} Düzenle</button> <button class="icon-btn" data-act="adm-cdel" data-i="${i}" aria-label="Sil">${ic("trash")}</button></td></tr>`;}).join("")}
    </tbody></table></div><p class="small muted" style="margin-top:12px">Kuponlar sepet ve ödeme adımlarında anında doğrulanır (aktiflik, tarih aralığı, minimum tutar).</p></div>`,
    `<button class="btn sm" data-act="adm-cedit" data-i="">${ic("plus")} İndirim kodu oluştur</button>`);

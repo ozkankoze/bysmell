@@ -170,9 +170,15 @@ function setMeta(title, desc){
   const m = $('meta[name="description"]'); if(m) m.setAttribute("content", desc || "Bysmell için hazırlanmış bağımsız konsept e-ticaret demosu. Ürünler ve fiyatlar temsilidir.");
 }
 function setLD(obj){ let s=$("#ld"); if(!s){ s=document.createElement("script"); s.type="application/ld+json"; s.id="ld"; document.head.appendChild(s);} s.textContent = obj?JSON.stringify(obj):""; }
-let lastPath = "";
+let lastPath = "", lastHash = "";
+const SCROLL = {}, HSTACK = [];
 function route(){
   const r = curRoute();
+  const h = location.hash || "#/";
+  if(lastHash) SCROLL[lastHash] = scrollY;
+  const isBack = HSTACK.length>1 && HSTACK[HSTACK.length-2]===h;
+  if(isBack) HSTACK.pop(); else if(HSTACK[HSTACK.length-1]!==h) HSTACK.push(h);
+  const prevHash = lastHash; lastHash = h;
   closeDrawers(); if($("#modal.open")) closeModal();
   const isAdmin = r.parts[0]==="admin";
   document.body.classList.toggle("is-admin", isAdmin);
@@ -182,7 +188,10 @@ function route(){
   setLD(null);
   for(const [re, fn] of ROUTES){
     const m = r.path.match(re);
-    if(m){ const app=$("#app"); app.innerHTML = fn(r, m) || ""; afterRender(r); if(lastPath!==r.path){ window.scrollTo(0,0); lastPath=r.path; } return; }
+    if(m){ const app=$("#app"); app.innerHTML = fn(r, m) || ""; afterRender(r);
+      document.body.classList.toggle("has-atc", !!$(".sticky-atc"));
+      if(prevHash!==h){ if(isBack && SCROLL[h]!=null){ const y=SCROLL[h]; requestAnimationFrame(()=>scrollTo(0,y)); } else if(lastPath!==r.path || r.parts[0]==="urun") scrollTo(0,0); }
+      lastPath=r.path; return; }
   }
   $("#app").innerHTML = notFound(); afterRender(r);
 }
@@ -203,59 +212,49 @@ function observeReveal(){
 }
 
 /* ---------- Chrome (header/footer/overlays) ---------- */
-const NAV = [["#/parfumler","Parfümler"],["#/koleksiyonlar","Koleksiyonlar"],["#/koku-rehberi","Koku Rehberi"],["#/hediye","Hediye Seçenekleri"],["#/magazalar","Mağazalarımız"],["#/hakkimizda","Hakkımızda"]];
-function logo(light){ return `<a href="#/" class="logo ${light?'light':''}" aria-label="Bysmell ana sayfa"><span class="w">bySmell<sup>®</sup></span><span class="s">Parfüm · Koku · Kozmetik</span></a>`; }
+const NAV = [["#/parfumler","Parfümler"],["#/koleksiyonlar","Koleksiyonlar"],["#/koku-rehberi","Koku Rehberi"],["#/hediye","Hediye"],["#/magazalar","Mağaza"],["#/hakkimizda","Hakkımızda"]];
+function logo(light){ return `<a href="#/" class="logo ${light?'light':''}" aria-label="Bysmell ana sayfa">bySmell<sup>®</sup></a>`; }
 function renderChrome(){
-  const c = DB.content;
   $("#chrome-top").innerHTML = `
-  <div class="demo-bar" id="demobar"><b>Bağımsız konsept demo</b> · Bysmell tarafından onaylanmış resmi bir site değildir. Ürünler, fiyatlar ve görseller temsilidir. <a href="#/sayfa/demo-hakkinda">Ayrıntılar</a>
+  <div class="demo-bar" id="demobar"><b>Bağımsız konsept demo</b> — Bysmell tarafından onaylanmış resmi bir site değildir. Ürünler, fiyatlar ve görseller temsilidir. <a href="#/sayfa/demo-hakkinda">Ayrıntılar</a>
     <button class="x" data-act="hide-demobar" aria-label="Bilgilendirmeyi gizle">${ic("x")}</button></div>
-  <div class="ann" id="ann">${esc(c.announcement)}</div>
   <header class="hdr" id="hdr">
-    <div class="wrap hdr-top">
+    <div class="wrap hdr-row">
       <div class="hdr-left">
         <button class="icon-btn only-m" data-act="mnav" aria-label="Menüyü aç">${ic("menu")}</button>
-        <button class="search-trigger hide-m" data-act="search" aria-label="Arama">${ic("search")}<span>Ara</span></button>
-        <button class="icon-btn only-m" data-act="search" aria-label="Arama">${ic("search")}</button>
+        ${logo()}
       </div>
-      ${logo()}
+      <nav class="hdr-nav hide-m" aria-label="Ana menü">${NAV.map(([h,t])=>`<a href="${h}">${t}</a>`).join("")}</nav>
       <div class="hdr-right">
+        <button class="icon-btn" data-act="search" aria-label="Arama">${ic("search")}</button>
         <a class="icon-btn hide-m" href="#/hesap" aria-label="Hesabım">${ic("user")}</a>
         <a class="icon-btn hide-m" href="#/favoriler" aria-label="Favoriler">${ic("heart")}<span class="badge" data-badge="fav"></span></a>
         <button class="icon-btn" data-act="cart" aria-label="Sepet">${ic("bag")}<span class="badge" data-badge="cart"></span></button>
       </div>
     </div>
-    <nav class="hdr-nav" aria-label="Ana menü">${NAV.map(([h,t])=>`<a href="${h}">${t}</a>`).join("")}</nav>
   </header>`;
   $("#chrome-bottom").innerHTML = `
   <footer class="ft">
    <div class="wrap">
     <div class="ft-top">
-      <div>${logo(true)}<p style="margin-top:22px;max-width:340px;color:#B5A388">Kokunuzu keşfetmeniz için tasarlanmış dijital deneyim. Yeni koleksiyonlar, mağaza etkinlikleri ve demo kampanyalardan haberdar olun.</p>
-        <form class="nl" data-form="newsletter"><label class="sr" for="nl-e">E-posta</label><input id="nl-e" type="email" name="email" placeholder="E-posta adresiniz (demo)" required><button type="submit">Abone ol</button></form>
-        <p class="tiny" style="margin-top:8px;color:#8F7C62">Demo: e-posta gönderilmez, yalnızca bu tarayıcıda saklanır.</p>
+      <div>${logo(true)}<p style="margin-top:18px;max-width:340px">Karakterinizi tamamlayan kokular için tasarlanmış dijital deneyim konsepti.</p>
+        <form class="nl" data-form="newsletter"><label class="sr" for="nl-e">E-posta</label><input id="nl-e" type="email" name="email" placeholder="E-posta adresiniz" required><button type="submit">Abone ol</button></form>
+        <p class="tiny" style="margin-top:8px;color:#8a8076">Demo: e-posta gönderilmez, yalnızca bu tarayıcıda saklanır.</p>
         <div class="socials">${["ig","wa","mail"].map(s=>`<button data-act="social" data-k="${s}" aria-label="${{ig:"Instagram",wa:"WhatsApp",mail:"E-posta"}[s]}">${ic(s)}</button>`).join("")}</div>
       </div>
-      <div><h5>Alışveriş</h5><ul><li><a href="#/kategori/kadin">Kadın</a></li><li><a href="#/kategori/erkek">Erkek</a></li><li><a href="#/kategori/unisex">Unisex</a></li><li><a href="#/kategori/hediye-setleri">Hediye Setleri</a></li><li><a href="#/koku-bulucu">Kokunu Bul</a></li></ul></div>
-      <div><h5>Müşteri Hizmetleri</h5><ul><li><a href="#/siparis-takip">Sipariş Takibi</a></li><li><a href="#/sayfa/teslimat-iade">Teslimat ve İade</a></li><li><a href="#/sayfa/sss">Sıkça Sorulanlar</a></li><li><a href="#/sayfa/iletisim">İletişim</a></li></ul></div>
-      <div><h5>Kurumsal</h5><ul><li><a href="#/hakkimizda">Hakkımızda</a></li><li><a href="#/magazalar">Mağazalar</a></li><li><a href="https://bysmell.com.tr/" target="_blank" rel="noopener">Kurumsal site ${ic("ext","")}</a></li><li><a href="#/admin">Yönetim Paneli (Demo)</a></li></ul></div>
-      <div><h5>Yasal</h5><ul><li><a href="#/sayfa/kvkk">KVKK Aydınlatma</a></li><li><a href="#/sayfa/mesafeli-satis">Mesafeli Satış</a></li><li><a href="#/sayfa/cerez">Çerez Politikası</a></li><li><a href="#/sayfa/demo-hakkinda">Demo Hakkında</a></li></ul></div>
+      <div><h5>Alışveriş</h5><ul><li><a href="#/kategori/kadin">Kadın</a></li><li><a href="#/kategori/erkek">Erkek</a></li><li><a href="#/kategori/unisex">Unisex</a></li><li><a href="#/hediye">Hediye</a></li><li><a href="#/koku-bulucu">Kokunu Bul</a></li></ul></div>
+      <div><h5>Yardım</h5><ul><li><a href="#/siparis-takip">Sipariş takibi</a></li><li><a href="#/sayfa/teslimat-iade">Teslimat ve iade</a></li><li><a href="#/sayfa/sss">Sıkça sorulanlar</a></li><li><a href="#/sayfa/iletisim">İletişim</a></li></ul></div>
+      <div><h5>Kurumsal</h5><ul><li><a href="#/hakkimizda">Hakkımızda</a></li><li><a href="#/magazalar">Mağaza</a></li><li><a href="https://bysmell.com.tr/" target="_blank" rel="noopener">Kurumsal site ${ic("ext")}</a></li><li><a href="#/admin">Yönetim paneli (demo)</a></li></ul></div>
+      <div><h5>Yasal</h5><ul><li><a href="#/sayfa/kvkk">KVKK</a></li><li><a href="#/sayfa/mesafeli-satis">Mesafeli satış</a></li><li><a href="#/sayfa/cerez">Çerez politikası</a></li><li><a href="#/sayfa/demo-hakkinda">Demo hakkında</a></li></ul></div>
     </div>
-    <div class="ft-bot"><span>© 2026 Konsept demo · Ürün, fiyat ve stok bilgileri temsilidir.</span>
-      <span><a href="https://medya333.com/" target="_blank" rel="noopener">Medya333</a> tarafından hazırlanan bağımsız konsept demo. · <button data-act="reset" style="color:#C9B89C;border-bottom:1px solid rgba(201,184,156,.4)">Demo verilerini sıfırla</button></span></div>
+    <div class="ft-bot"><span>Bağımsız konsept demo · Ürün, fiyat, stok ve görseller temsilidir; görseller yapay zekâ ile üretilmiştir.</span>
+      <span><a href="https://medya333.com/" target="_blank" rel="noopener">Medya333</a> tarafından hazırlanan bağımsız konsept demo. · <button data-act="reset">Demo verilerini sıfırla</button></span></div>
    </div>
   </footer>
-  <nav class="bnav" aria-label="Mobil menü">
-    <a href="#/" data-nav="home">${ic("home")}Ana Sayfa</a>
-    <a href="#/parfumler" data-nav="parfumler">${ic("grid")}Keşfet</a>
-    <a href="#/koku-bulucu" data-nav="koku-bulucu">${ic("compass")}Kokunu Bul</a>
-    <a href="#/favoriler" data-nav="favoriler">${ic("heart")}Favoriler<span class="badge" data-badge="fav"></span></a>
-    <button data-act="cart" data-nav="sepet">${ic("bag")}Sepet<span class="badge" data-badge="cart"></span></button>
-  </nav>
   <div class="mnav" id="mnav" aria-hidden="true"><div class="bg" data-act="close"></div><div class="panel" role="dialog" aria-label="Menü">
     <div class="head">${logo()}<button class="icon-btn" data-act="close" aria-label="Kapat">${ic("x")}</button></div>
     <nav>${NAV.map(([h,t])=>`<a href="${h}">${t}${ic("chevR")}</a>`).join("")}<a href="#/koku-bulucu">Kokunu Bul${ic("chevR")}</a></nav>
-    <div class="sub"><a href="#/hesap">Hesabım</a><a href="#/favoriler">Favoriler</a><a href="#/siparis-takip">Sipariş Takibi</a><a href="#/admin">Yönetim Paneli (Demo)</a></div>
+    <div class="sub"><a href="#/hesap">Hesabım</a><a href="#/favoriler">Favoriler</a><a href="#/siparis-takip">Sipariş takibi</a><a href="#/admin">Yönetim paneli (demo)</a></div>
   </div></div>
   <div class="drawer" id="drawer-cart" aria-hidden="true"><div class="bg" data-act="close"></div><div class="panel" role="dialog" aria-label="Sepet"></div></div>
   <div class="drawer" id="drawer-filters" aria-hidden="true"><div class="bg" data-act="close"></div><div class="panel" role="dialog" aria-label="Filtreler"></div></div>
@@ -272,15 +271,15 @@ function updateBadges(){
 /* ---------- Cart drawer ---------- */
 function cartLineHTML(it, compact){
   if(it.type==="giftcard"){
-    return `<div class="line"><div class="th" style="background:#2B1D12;display:grid;place-items:center;color:#D4B67C">${ic("card")}</div>
+    return `<div class="line"><div class="th gc">${ic("card")}</div>
       <div><h4>Dijital Hediye Kartı</h4><div class="meta">Alıcı: ${esc(it.to||"—")}<br>Demo — gerçek kart oluşturulmaz</div>
       ${compact?``:`<div style="margin-top:10px"><button class="rm" data-act="qty" data-k="${it.k}" data-q="0">Kaldır</button></div>`}</div>
       <div style="text-align:right">${fmtTL(it.amount)}</div></div>`;
   }
   const p = P(it.pid); if(!p) return "";
   const v = variant(p, it.ml);
-  return `<div class="line"><a class="th" href="#/urun/${p.slug}" data-act="close-go">${productSVG(p,"studio")}</a>
-    <div><div class="tiny muted" style="letter-spacing:.16em;text-transform:uppercase">${famLabel(p.family)} · ${p.conc}</div><h4><a href="#/urun/${p.slug}">${esc(p.name)}</a></h4><div class="meta">${esc(volLabel(p,v))} · Birim ${fmtTL(v.price)}</div>
+  return `<div class="line"><a class="th" href="#/urun/${p.slug}">${productPhoto(p)}</a>
+    <div><div class="tiny muted">${famLabel(p.family)} · ${p.conc}</div><h4><a href="#/urun/${p.slug}">${esc(p.name)}</a></h4><div class="meta">${esc(volLabel(p,v))} · Birim ${fmtTL(v.price)}</div>
     ${compact?`<div class="meta">Adet: ${it.qty}</div>`:`<div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><div class="qty"><button data-act="qty" data-k="${it.k}" data-q="${it.qty-1}" aria-label="Azalt">${ic("minus")}</button><span aria-live="polite">${it.qty}</span><button data-act="qty" data-k="${it.k}" data-q="${it.qty+1}" aria-label="Artır">${ic("plus")}</button></div><button class="rm" data-act="qty" data-k="${it.k}" data-q="0">Kaldır</button></div>`}</div>
     <div style="text-align:right;white-space:nowrap">${fmtTL(v.price*it.qty)}</div></div>`;
 }
@@ -331,11 +330,11 @@ function renderSearch(q){
   const cols = $("#scols");
   cols.innerHTML = `<div><div class="eyebrow" style="margin-bottom:14px">Popüler aramalar</div><div class="sug">${POPULAR.map(s=>`<button data-act="search-term" data-q="${s}">${ic("search")}${s}</button>`).join("")}</div>
      <div class="eyebrow" style="margin:28px 0 14px">Koku aileleri</div><div class="sug">${Object.entries(FAMILIES).map(([k,f])=>`<a href="#/koku-ailesi/${k}" style="display:flex;gap:10px;align-items:center">${f.label}</a>`).join("")}</div></div>
-    <div>${!q?`<div class="eyebrow" style="margin-bottom:16px">Öne çıkanlar</div><div class="sres">${pub().filter(p=>p.isNew).slice(0,4).map(p=>sresItem(p,[],"")).join("")}</div>`
+    <div>${!q?`<div class="eyebrow" style="margin-bottom:16px">Öne çıkanlar</div><div class="sres">${pub().filter(p=>p.isNew||p.id==="p03").slice(0,4).map(p=>sresItem(p,[],"")).join("")}</div>`
       : res.length? `<div class="eyebrow" style="margin-bottom:16px">"${esc(q)}" için ${res.length} sonuç <a class="link" style="margin-left:16px" href="#/parfumler?q=${encodeURIComponent(q)}">Tümünü listele</a></div><div class="sres">${res.slice(0,8).map(r=>sresItem(r.p,r.why,q)).join("")}</div>`
       : `<div class="empty"><h4>"${esc(q)}" için sonuç bulunamadı</h4><p class="muted small">Bir nota (ör. vanilya, bergamot), koku ailesi (odunsu, ferah) ya da ürün adı deneyin.</p><div class="note-chips" style="justify-content:center">${POPULAR.slice(0,5).map(s=>`<button class="chip" data-act="search-term" data-q="${s}">${s}</button>`).join("")}</div><a class="btn sm" href="#/koku-bulucu">Kokunu Bul testini dene</a></div>`}</div>`;
 }
-function sresItem(p, why, q){ return `<a href="#/urun/${p.slug}"><div class="th">${productSVG(p,"studio")}</div><div class="tiny muted" style="letter-spacing:.16em;text-transform:uppercase">${famLabel(p.family)}</div><h4>${hl(p.name,q)}</h4>${why.length?`<div class="why">Eşleşme: ${why.slice(0,2).map(w=>hl(w,q)).join(", ")}</div>`:`<div class="small muted">${fmtTL(minPrice(p))}'den itibaren</div>`}</a>`; }
+function sresItem(p, why, q){ return `<a href="#/urun/${p.slug}"><div class="th">${productPhoto(p)}</div><div class="tiny muted">${famLabel(p.family)}</div><h4>${hl(p.name,q)}</h4>${why.length?`<div class="why">Eşleşme: ${why.slice(0,2).map(w=>hl(w,q)).join(", ")}</div>`:`<div class="small muted">${fmtTL(minPrice(p))}'den itibaren</div>`}</a>`; }
 function openSearch(q){ const s=$("#search"); renderSearch(q||""); s.classList.add("open"); s.setAttribute("aria-hidden","false"); document.body.style.overflow="hidden"; const i=$("#sq"); if(q!=null) i.value=q; setTimeout(()=>i.focus(),80); }
 
 /* ---------- Product card ---------- */
@@ -343,16 +342,14 @@ function pcard(p, opt){
   opt = opt||{};
   const st = stockState(p);
   const v0 = p.variants.find(v=>onlineStock(p,v.ml)>0) || p.variants[0];
-  return `<article class="pcard ${!st.ok&&!st.store?'oos':''} reveal"><div class="mw">
-   <a class="media" href="#/urun/${p.slug}" aria-label="${esc(p.name)} ürün detayı">
-     <div class="v v1">${productSVG(p,"studio")}</div><div class="v v2">${productSVG(p, p.type==="set"?"detail":"mood")}</div>
-   </a>
-   <div class="flags">${p.isNew?`<span class="tag dark">Yeni</span>`:""}${!st.ok?`<span class="tag ${st.store?'warn':'err'}">${st.store?"Mağazada":"Tükendi"}</span>`:st.cls==="warn"?`<span class="tag warn">Son ürünler</span>`:""}</div>
-   <button class="icon-btn fav ${isFav(p.id)?'on':''}" data-act="fav" data-id="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="Favorilere ekle">${ic("heart")}</button>
-   <div class="quick">${st.ok?`<button class="btn sm" data-act="add" data-id="${p.id}" data-ml="${v0.ml}">${ic("plus")} Hızlı ekle · ${v0.ml} ml</button>`:`<a class="btn sm" href="#/urun/${p.slug}">İncele</a>`}</div></div>
-   <div class="info"><span class="fam">${famLabel(p.family)} · ${GENDERS[p.gender]}</span><h3><a href="#/urun/${p.slug}">${esc(p.name)}</a></h3>
-     ${opt.notes!==false?`<span class="notes">${esc(allNotes(p).slice(0,3).join(" · "))}</span>`:""}
-     <div class="row"><span class="ml">${esc(volLabel(p))}</span><span class="price">${p.variants.length>1?`${fmtTL(minPrice(p))}’den`:fmtTL(minPrice(p))}</span></div></div>
+  return `<article class="pcard ${!st.ok&&!st.store?'oos':''}"><div class="mw">
+   <a class="media" href="#/urun/${p.slug}" aria-label="${esc(p.name)} ürün detayı">${productPhoto(p)}</a>
+   ${!st.ok?`<div class="flags"><span class="tag">${st.store?"Mağazada mevcut":"Tükendi"}</span></div>`:""}
+   <button class="icon-btn fav" data-act="fav" data-id="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="${esc(p.name)} favorilere ekle">${ic("heart")}</button>
+   ${st.ok?`<div class="quick"><button class="btn sm" data-act="add" data-id="${p.id}" data-ml="${v0.ml}">Sepete ekle · ${v0.ml} ml</button></div><button class="qplus" data-act="add" data-id="${p.id}" data-ml="${v0.ml}" aria-label="${esc(p.name)} ${v0.ml} ml sepete ekle">${ic("plus")}</button>`:""}
+   </div>
+   <div class="info"><div class="row1"><h3><a href="#/urun/${p.slug}">${esc(p.name)}</a></h3><span class="price">${p.variants.length>1?`${fmtTL(minPrice(p))}’den`:fmtTL(minPrice(p))}</span></div>
+     <span class="fam">${famLabel(p.family)} · ${esc(volLabel(p))}</span></div>
   </article>`;
 }
 

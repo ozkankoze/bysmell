@@ -5,92 +5,83 @@ const UI = { pdp:{}, finder:{step:0,a:{}}, co:{step:1,d:{}}, plp:{}, store:{} };
 
 /* ---------------- ANA SAYFA ---------------- */
 on(/^\/$/, ()=>{
-  setMeta("", "Karakterinizi yansıtan kokuları keşfedin. Bysmell için hazırlanmış konsept e-ticaret demosu.");
+  setMeta("", "Karakterinizi tamamlayan kokuları keşfedin. Bysmell için hazırlanmış bağımsız konsept e-ticaret demosu.");
   const c = DB.content;
-  const featured = pub().filter(p=>p.type!=="set").sort((a,b)=>(b.isNew-a.isNew)||a.code.localeCompare(b.code)).slice(0,8);
+  const featured = ["p01","p09","p03","p05","p13","p02","p08","p16"].map(P).filter(p=>p&&p.published);
+  const extra = pub().filter(p=>!featured.includes(p)); while(featured.length<8 && extra.length) featured.push(extra.shift());
   const store = visibleStores()[0];
-  const banners = (c.banners||[]).filter(b=>b.active);
+  const sig = (c.collections.find(x=>x.id==="imza")||c.collections[0]);
+  const sigItems = sig ? sig.items.map(P).filter(p=>p&&p.published).slice(0,3) : [];
+  const banner = (c.banners||[]).find(b=>b.active);
+  const cats = [["kadin","Kadın","#/kategori/kadin"],["erkek","Erkek","#/kategori/erkek"],["unisex","Unisex","#/kategori/unisex"],["hediye","Hediye","#/hediye"]];
   return `
   <section class="hero" aria-label="Kampanya">
-    <div class="art">${heroSVG(false)}${heroSVG(true)}</div>
-    <div class="wrap" style="width:100%"><div class="copy reveal">
+    <picture><source media="(max-width:767px)" srcset="${IMG_DIR}hero-mobile.webp" width="1122" height="1402"><img src="${IMG_DIR}hero-desktop.webp" width="1672" height="941" alt="Traverten yüzeyde parfüm şişeleri — temsili kampanya görseli" fetchpriority="high" loading="eager" decoding="async"></picture>
+    <div class="wrap" style="width:100%"><div class="copy">
       <div class="eyebrow">${esc(c.heroEyebrow)}</div>
-      <h1>${esc(c.heroTitle).replace(/,\s*/,",<br><em>")}</em></h1>
+      <h1>${esc(c.heroTitle)}</h1>
       <p>${esc(c.heroText)}</p>
-      <div class="ctas"><a class="btn" href="#/koleksiyonlar">Koleksiyonu Keşfet</a><a class="btn ghost" href="#/koku-bulucu">Kokunu Bul</a></div>
+      <div class="ctas"><a class="btn light" href="#/parfumler">Parfümleri Keşfet</a><a class="btn line-light" href="#/koku-bulucu">Kokunu Bul</a></div>
     </div></div>
-    <div class="meta"><span>Temsili kampanya görseli</span><span>Kaydırın ↓</span></div>
+    <span class="cap">Temsili kampanya görseli</span>
   </section>
 
-  ${banners.map(b=>`<a href="${esc(b.link)}" style="display:block;background:var(--cream);border-bottom:1px solid var(--line)"><div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:20px;padding-top:18px;padding-bottom:18px;flex-wrap:wrap"><span><b class="serif" style="font-size:22px;font-weight:500">${esc(b.title)}</b> <span class="muted small" style="margin-left:10px">${esc(b.text)}</span></span><span class="link">İncele ${ic("arrow")}</span></div></a>`).join("")}
-
-  <section class="sec">
+  <section class="sec tight">
     <div class="wrap">
-      <div class="sec-head reveal"><div><div class="eyebrow">Kategoriler</div><h2>Kendinize ait olanı seçin.</h2></div><p>Kadın, erkek ve unisex koleksiyonlar ile özenle hazırlanmış hediye setleri. Demo kategori önerisidir; gerçek ürün gamıyla uyarlanır.</p></div>
-      <div class="cats">
-        ${[["kadin","Kadın Parfümleri","kadin"],["erkek","Erkek Parfümleri","erkek"],["unisex","Unisex Parfümler","unisex"],["hediye-setleri","Hediye Setleri","hediye"]].map(([k,t,a])=>`
-        <a class="cat reveal" href="#/kategori/${k}"><div class="img">${sceneSVG(a)}</div><div class="cap"><div><span>${pub().filter(p=>k==="hediye-setleri"?p.type==="set":p.gender===k).length} ürün</span><h3>${t}</h3></div><span class="arr">${ic("arrow")}</span></div></a>`).join("")}
-      </div>
+      <div class="sec-head"><div><div class="eyebrow">Koleksiyonlar</div><h2>Kendi imzanızı seçin.</h2></div><a class="link" href="#/parfumler">Tüm parfümler ${ic("arrow")}</a></div>
+      <div class="cats">${cats.map(([k,t,h])=>`<a class="cat" href="${h}"><div class="fill">${imgTag("kategori-"+k, t+" koleksiyonu — temsili görsel", {sizes:"(max-width:767px) 50vw, 25vw"})}</div><div class="cap"><h3>${t}</h3><span class="arr"><span>Keşfet</span>${ic("arrow")}</span></div></a>`).join("")}</div>
     </div>
   </section>
 
-  <section class="sec cream">
+  <section class="sec white">
     <div class="wrap">
-      <div class="sec-head reveal"><div><div class="eyebrow">Öne çıkanlar</div><h2>Yeni sezonun imzaları.</h2></div><a class="link" href="#/parfumler">Tüm parfümler ${ic("arrow")}</a></div>
+      <div class="sec-head"><div><div class="eyebrow">Seçkiler</div><h2>Bu sezonun imzaları</h2></div><a class="link" href="#/parfumler">Tümünü gör ${ic("arrow")}</a></div>
       <div class="grid">${featured.map(p=>pcard(p)).join("")}</div>
     </div>
   </section>
 
-  <section class="dark finder-teaser">
-    <div class="art">${sceneSVG("finder")}</div>
-    <div class="copy reveal">
+  <section class="discover" aria-label="Koku keşfi">
+    <div class="mosaic">${["ferah","ciceksi","odunsu","oryantal"].map(f=>`<a href="#/koku-ailesi/${f}"><div class="fill">${familyPhoto(f,{sizes:"(max-width:1023px) 50vw, 28vw"})}</div><span class="lbl">${FAMILIES[f].label}</span></a>`).join("")}</div>
+    <div class="copy">
       <div class="eyebrow">Koku keşfi</div>
-      <h2 style="color:#F6EEDF">Hangi koku sizi anlatıyor?</h2>
-      <p style="color:#CDBB9D;max-width:440px">Birkaç kısa soruyla karakterinize ve zevkinize uygun kokuları keşfedin.</p>
-      <div class="steps-mini"><div><span>01</span>Tarzınız ve tercih ettiğiniz koku ailesi</div><div><span>02</span>Kullanım ortamı ve yoğunluk</div><div><span>03</span>Size en uygun 3 parfüm ve nedenleri</div></div>
-      <div><a class="btn light" href="#/koku-bulucu">Kokunu Bul ${ic("arrow")}</a></div>
-      <p class="tiny" style="color:#8F7C62">Çevrimdışı çalışan puanlama algoritması · yapay zekâ API'si gerektirmez</p>
+      <h2>Hangi koku sizi anlatıyor?</h2>
+      <p>Beş kısa soruyla karakterinize ve zevkinize en yakın üç kokuyu, nedenleriyle birlikte keşfedin.</p>
+      <ol class="qs"><li>Tarzınız ve sevdiğiniz koku ailesi</li><li>Kullanacağınız anlar ve yoğunluk</li><li>Size özel üç öneri</li></ol>
+      <div><a class="btn gold" href="#/koku-bulucu">Kokunu Bul ${ic("arrow")}</a></div>
     </div>
   </section>
+
+  ${sig?`<section class="signature"><div class="wrap inner">
+    <div><div class="eyebrow">Özel koleksiyon</div><h2>${esc(banner?banner.title:sig.name)}</h2><p>${esc(banner?banner.text:sig.desc)}</p><a class="btn" href="${esc(banner?banner.link:"#/koleksiyon/"+sig.id)}">Koleksiyonu incele</a></div>
+    <div class="row">${sigItems.map(p=>`<a href="#/urun/${p.slug}"><div class="im">${productPhoto(p,{sizes:"(max-width:767px) 72vw, 22vw"})}</div><span><b>${esc(p.name)}</b>${fmtTL(minPrice(p))}’den</span></a>`).join("")}</div>
+  </div></section>`:""}
 
   <section class="sec">
     <div class="wrap">
-      <div class="sec-head reveal"><div><div class="eyebrow">Koku aileleri</div><h2>Notaların dilini keşfedin.</h2></div><a class="link" href="#/koku-rehberi">Koku rehberi ${ic("arrow")}</a></div>
-      <div class="fams">${Object.entries(FAMILIES).map(([k,f])=>`<a class="famc reveal" href="#/koku-ailesi/${k}"><div class="ic">${familyArt(k)}</div><h4>${f.label}</h4><p>${f.desc}</p><span class="tiny muted">${pub().filter(p=>p.family===k).length} ürün</span></a>`).join("")}</div>
+      <div class="sec-head"><div><div class="eyebrow">Koku aileleri</div><h2>Notaların dilini keşfedin</h2></div><a class="link" href="#/koku-rehberi">Koku rehberi ${ic("arrow")}</a></div>
+      <div class="famlist">${Object.entries(FAMILIES).map(([k,f])=>`<a class="famc" href="#/koku-ailesi/${k}"><div class="ic">${familyPhoto(k)}</div><h4>${f.label}</h4><p>${f.desc}</p></a>`).join("")}</div>
     </div>
   </section>
 
-  <section class="edit cream">
-    <div class="img">${sceneSVG("story")}</div>
-    <div class="txt reveal">
-      <div class="eyebrow">Marka hikâyesi</div>
+  <section class="edit">
+    <div class="img"><div class="fill">${scene("editorial-koku-kesfi","Parfüm deneyimi — temsili editoryal görsel",{sizes:"(max-width:1023px) 100vw, 55vw"})}</div></div>
+    <div class="txt">
+      <div class="eyebrow gold">Marka hikâyesi</div>
       <h2>${esc(c.storyTitle)}</h2>
       <p class="lead">${esc(c.storyText)}</p>
-      <blockquote>“Bir parfüm, siz konuşmadan önce sizi anlatır.”</blockquote>
-      <div class="trio">
-        <div><h4>Duyular</h4><p>Koku, hafızaya en hızlı ulaşan duyudur; bir anı tek bir notayla geri gelir.</p></div>
-        <div><h4>Karakter</h4><p>Aynı parfüm her tende farklı açılır; imza, sizin kimyanızla tamamlanır.</p></div>
-        <div><h4>Deneyim</h4><p>Gün boyu değişen notalar, bir kokuyu saatlere yayılan bir hikâyeye dönüştürür.</p></div>
-      </div>
+      <blockquote>Bir parfüm, siz konuşmadan önce sizi anlatır.</blockquote>
       <div><a class="link" href="#/hakkimizda">Hakkımızda ${ic("arrow")}</a></div>
     </div>
   </section>
 
-  <section class="sec dark">
-    <div class="wrap store-strip">
-      <div class="reveal">
-        <div class="eyebrow">Fiziksel mağazalar</div>
-        <h2 style="color:#F6EEDF;margin:14px 0 18px">Kokuları yerinde keşfedin.</h2>
-        <p style="color:#CDBB9D;max-width:480px;margin-bottom:30px">Online seçin, mağazada deneyin ya da siparişinizi mağazadan teslim alın. Mağaza ağı büyüdükçe yeni lokasyonlar bu bölüme otomatik olarak eklenir.</p>
-        ${store?`<div class="store-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="color:#F6EEDF">${esc(store.name)}</h3><span class="tag dark">İlk mağaza</span></div>
-          <div class="row">${ic("pin")}<span>${esc(store.address)}</span></div>
-          <div class="row">${ic("clock")}<span>Hafta içi ${esc(store.hours.weekday)} ${store.hoursDemo?'<span class="tiny" style="color:#8F7C62">(demo saat bilgisi)</span>':""}</span></div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><a class="btn light sm" href="#/magaza/${store.id}">Mağaza detayı</a><a class="btn line-light sm" href="${esc(store.maps)}" target="_blank" rel="noopener">Yol tarifi ${ic("ext")}</a></div>
-        </div>`:""}
-        <div class="coming" style="margin-top:14px"><span>Yeni mağazalar açıldığında burada listelenecek.</span><span class="tiny" style="letter-spacing:.14em;text-transform:uppercase">Ölçeklenebilir altyapı</span></div>
-      </div>
-      <div class="storeart reveal">${sceneSVG("store")}</div>
+  <section class="storex" aria-label="Mağaza deneyimi">
+    <div class="img"><div class="fill">${scene("editorial-magaza","Hayali butik tasarım konsepti — gerçek mağaza fotoğrafı değildir",{sizes:"(max-width:1023px) 100vw, 58vw"})}</div><span class="cap-img">Konsept butik görseli · gerçek mağaza değildir</span></div>
+    <div class="txt">
+      <div class="eyebrow">Mağaza deneyimi</div>
+      <h2>Kokuları yerinde keşfedin.</h2>
+      <p>Online seçin, mağazada deneyin ya da siparişinizi mağazadan ücretsiz teslim alın.</p>
+      <ul><li><span>Mağazada ürün inceleme</span><span>Tüm koleksiyon</span></li><li><span>Mağazadan teslim alma</span><span>Ücretsiz</span></li>${store?`<li><span>İlk mağaza</span><span>${esc(store.district)}, ${esc(store.city)}</span></li>`:""}</ul>
+      <div class="acts"><a class="btn light" href="#/magazalar">Mağazayı keşfet</a>${store&&store.maps?`<a class="btn line-light" href="${esc(store.maps)}" target="_blank" rel="noopener">Yol tarifi ${ic("ext")}</a>`:""}</div>
     </div>
   </section>`;
 });
@@ -162,7 +153,7 @@ function plpURL(s){
 }
 function plpRefresh(){
   const s = UI.plp.s; const items = plpFilter(s);
-  history.replaceState(null,"",plpURL(s));
+  history.replaceState(null,"",plpURL(s)); lastHash=location.hash; HSTACK[HSTACK.length-1]=location.hash;
   const fl = $("#plp-filters"); if(fl) fl.innerHTML = filtersHTML(s);
   const dp = $("#drawer-filters .panel .db"); if(dp) dp.innerHTML = filtersHTML(s);
   const df = $("#drawer-filters .df .btn"); if(df) df.textContent = `${items.length} ürünü göster`;
@@ -179,8 +170,9 @@ function plpPage(r, opt){
   setMeta(opt.title, opt.desc);
   $("#drawer-filters .panel").innerHTML = `<div class="dh"><h3>Filtrele</h3><button class="icon-btn" data-act="close" aria-label="Kapat">${ic("x")}</button></div><div class="db"></div><div class="df"><button class="btn block" data-act="close">Ürünleri göster</button><button class="link" data-act="fclear" style="justify-self:center">Tümünü temizle</button></div>`;
   later(plpRefresh);
-  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span>${opt.crumb?`<a href="#/parfumler">Parfümler</a><span>/</span>`:""}<span>${esc(opt.title)}</span></div>
-    <div class="eyebrow">${esc(opt.eyebrow||"Koleksiyon")}</div><h1>${esc(opt.title)}</h1>${opt.desc?`<p>${esc(opt.desc)}</p>`:""}</div></section>
+  const crumbs = `<div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span>${opt.crumb?`<a href="#/parfumler">Parfümler</a><span>/</span>`:""}<span>${esc(opt.title)}</span></div>`;
+  return (opt.band ? `<section class="pband"><div class="fill">${opt.band}</div><div class="wrap copy">${crumbs}<h1>${esc(opt.title)}</h1>${opt.desc?`<p>${esc(opt.desc)}</p>`:""}</div></section>`
+    : `<section class="phead"><div class="wrap">${crumbs}<h1>${esc(opt.title)}</h1>${opt.desc?`<p>${esc(opt.desc)}</p>`:""}</div></section>`) + `
    <div class="wrap plp">
      <aside class="filters" id="plp-filters" aria-label="Filtreler"></aside>
      <div>
@@ -206,23 +198,23 @@ Object.assign(CH, {
 on(/^\/parfumler$/, r=>plpPage(r,{base:"#/parfumler", title:r.q.q?`“${r.q.q}” araması`:"Tüm Parfümler", eyebrow:r.q.q?"Arama sonuçları":"Koleksiyon", desc:r.q.q?"Ürün adı, nota, koku ailesi, kategori ve açıklamalarda eşleşen ürünler.":"Tüm koku aileleri, hacimler ve yoğunluklar. Filtreler birlikte çalışır."}));
 on(/^\/kategori\/([\w-]+)$/, (r,m)=>{
   const k = m[1], c = CATEGORIES[k]; if(!c) return notFound();
-  return plpPage(r,{base:"#/kategori/"+k, crumb:true, title:c.label, eyebrow:"Kategori", desc:DB.content.catDesc[k]||"", preset:s=>c.type==="set"?{set:"1"}:{g:s.g.length?s.g:[c.gender]}});
+  return plpPage(r,{base:"#/kategori/"+k, crumb:true, title:c.label, band: hasImg("kategori-"+(k==="hediye-setleri"?"hediye":k)) ? scene("kategori-"+(k==="hediye-setleri"?"hediye":k), c.label+" — temsili görsel") : "", eyebrow:"Kategori", desc:DB.content.catDesc[k]||"", preset:s=>c.type==="set"?{set:"1"}:{g:s.g.length?s.g:[c.gender]}});
 });
-on(/^\/koku-ailesi\/(\w+)$/, (r,m)=>{ const f=FAMILIES[m[1]]; if(!f) return notFound(); return plpPage(r,{base:"#/koku-ailesi/"+m[1], crumb:true, title:f.label+" Kokular", eyebrow:"Koku ailesi", desc:f.desc, preset:s=>({fam:s.fam.length?s.fam:[m[1]]})}); });
+on(/^\/koku-ailesi\/(\w+)$/, (r,m)=>{ const f=FAMILIES[m[1]]; if(!f) return notFound(); return plpPage(r,{base:"#/koku-ailesi/"+m[1], crumb:true, band: familyPhoto(m[1],{sizes:"100vw",big:true}), title:f.label+" Kokular", eyebrow:"Koku ailesi", desc:f.desc, preset:s=>({fam:s.fam.length?s.fam:[m[1]]})}); });
 on(/^\/koleksiyon\/([\w-]+)$/, (r,m)=>{ const c=DB.content.collections.find(c=>c.id===m[1]); if(!c) return notFound(); return plpPage(r,{base:"#/koleksiyon/"+c.id, crumb:true, title:c.name, eyebrow:"Koleksiyon", desc:c.desc, preset:()=>({col:c.id})}); });
 
 /* ---------------- KOLEKSİYONLAR ---------------- */
 on(/^\/koleksiyonlar$/, ()=>{
-  setMeta("Koleksiyonlar","Bysmell konsept koleksiyonları: İmza, Akdeniz Işığı ve Gece Ritüeli.");
-  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Koleksiyonlar</span></div><div class="eyebrow">Küratörlü seçkiler</div><h1>Koleksiyonlar</h1><p>Her koleksiyon bir ruh hâlini, bir saati, bir mevsimi anlatır. İçerikler yönetim panelinden düzenlenebilir.</p></div></section>
-  <div class="wrap" style="padding:60px 0 120px;display:grid;gap:90px">${DB.content.collections.map((c,i)=>{ const items=c.items.map(P).filter(p=>p&&p.published); return `
-    <section class="reveal"><div class="sec-head"><div><div class="eyebrow">Koleksiyon ${String(i+1).padStart(2,"0")}</div><h2>${esc(c.name)}</h2><p class="muted" style="margin-top:10px;max-width:520px">${esc(c.desc)}</p></div><a class="link" href="#/koleksiyon/${c.id}">Koleksiyonu incele ${ic("arrow")}</a></div>
-    <div class="grid">${items.slice(0,4).map(p=>pcard(p,{notes:false})).join("")}</div></section>`;}).join("")}</div>`;
+  setMeta("Koleksiyonlar","Bysmell konsept koleksiyonları.");
+  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Koleksiyonlar</span></div><h1>Koleksiyonlar</h1><p>Her koleksiyon bir ruh hâlini, bir saati, bir mevsimi anlatır.</p></div></section>
+  <div class="wrap" style="padding:24px 0 112px;display:grid;gap:96px">${DB.content.collections.map(c=>{ const items=c.items.map(P).filter(p=>p&&p.published); if(!items.length) return ""; return `
+    <section><div class="sec-head"><div><h2>${esc(c.name)}</h2><p class="muted" style="margin-top:10px;max-width:520px">${esc(c.desc)}</p></div><a class="link" href="#/koleksiyon/${c.id}">Koleksiyonu incele ${ic("arrow")}</a></div>
+    <div class="grid">${items.slice(0,4).map(p=>pcard(p)).join("")}</div></section>`;}).join("")}</div>`;
 });
 
 /* ---------------- ÜRÜN DETAY ---------------- */
 function similar(p){
-  return pub().filter(x=>x.id!==p.id && x.type!==("set")).map(x=>({x, s:(x.family===p.family?5:0)+allNotes(x).filter(n=>allNotes(p).includes(n)).length*2+(x.gender===p.gender?1:0)})).sort((a,b)=>b.s-a.s).slice(0,4).map(o=>o.x);
+  return pub().filter(x=>x.id!==p.id && x.type!=="set").map(x=>({x, s:(x.family===p.family?5:0)+allNotes(x).filter(n=>allNotes(p).includes(n)).length*2+(x.gender===p.gender?1:0)})).sort((a,b)=>b.s-a.s).slice(0,4).map(o=>o.x);
 }
 function useLevel(p, k){
   if(k==="gunluk") return p.occasions.includes("gunluk")?(p.profile.intensity<=5?5:4):(p.profile.intensity>=8?1:2);
@@ -232,104 +224,102 @@ function useLevel(p, k){
 }
 on(/^\/urun\/([\w-]+)$/, (r,m)=>{
   const p = PS(m[1]); if(!p || !p.published) return notFound();
-  if(UI.pdp.id!==p.id){ const first = p.variants.find(v=>onlineStock(p,v.ml)>0)||p.variants.find(v=>anyStoreStock(p,v.ml))||p.variants[0]; UI.pdp = {id:p.id, ml:first.ml, qty:1, gi:0, gift:false}; }
+  if(UI.pdp.id!==p.id){ const first = p.variants.find(v=>onlineStock(p,v.ml)>0)||p.variants.find(v=>anyStoreStock(p,v.ml))||p.variants[0]; UI.pdp = {id:p.id, ml:first.ml, qty:1}; }
   const v = variant(p, UI.pdp.ml), st = stockState(p, v.ml);
   setMeta(p.name, `${p.name} — ${famLabel(p.family)} ${GENDERS[p.gender].toLowerCase()} parfüm. ${p.short} (Temsili ürün)`);
-  setLD({"@context":"https://schema.org","@type":"Product","name":p.name,"description":p.desc,"sku":"DEMO-"+p.code,"brand":{"@type":"Brand","name":"Bysmell (konsept demo)"},"category":famLabel(p.family),
+  setLD({"@context":"https://schema.org","@type":"Product","name":p.name,"description":p.desc,"sku":"DEMO-"+p.code,"image":location.href.split("#")[0]+IMG_DIR+photoFile(p)+".webp","brand":{"@type":"Brand","name":"Bysmell (konsept demo)"},"category":famLabel(p.family),
     "offers":p.variants.map(x=>({"@type":"Offer","priceCurrency":"TRY","price":x.price,"name":x.ml+" ml","availability":onlineStock(p,x.ml)>0?"https://schema.org/InStock":"https://schema.org/OutOfStock"}))});
-  const views = p.type==="set"?["studio","detail"]:["studio","mood","detail"];
   const stores = visibleStores();
   const sims = similar(p);
   later(bindGallery);
-  const tiers = [["top","Üst notalar","İlk hissedilen kokular"],["heart","Orta notalar","Parfümün karakterini oluşturan kokular"],["base","Alt notalar","Kokunun kalıcı temel karakteri"]];
-  const prof = [["fresh","Ferahlık"],["sweet","Tatlılık"],["woody","Odunsuluk"],["spicy","Baharatlılık"],["intensity","Yoğunluk"]];
+  const tiers = [["top","Üst notalar","İlk 15 dakika"],["heart","Orta notalar","Kokunun karakteri"],["base","Alt notalar","Kalıcı iz"]];
+  const prof = [["fresh","Ferahlık"],["sweet","Tatlılık"],["woody","Odunsuluk"],["spicy","Baharat"],["intensity","Yoğunluk"]];
+  const canBuy = st.ok||st.store;
   return `
-  <div class="wrap"><div class="crumbs" style="margin:26px 0 0"><a href="#/">Ana sayfa</a><span>/</span><a href="#/parfumler">Parfümler</a><span>/</span><a href="#/koku-ailesi/${p.family}">${famLabel(p.family)}</a><span>/</span><span>${esc(p.name)}</span></div></div>
+  <div class="wrap"><div class="crumbs" style="margin:22px 0 14px"><a href="#/">Ana sayfa</a><span>/</span><a href="#/parfumler">Parfümler</a><span>/</span><a href="#/koku-ailesi/${p.family}">${famLabel(p.family)}</a><span>/</span><span>${esc(p.name)}</span></div></div>
   <div class="wrap pdp">
     <div class="gal">
-      <div class="thumbs" role="tablist" aria-label="Ürün görselleri">${views.map((vw,i)=>`<button role="tab" class="${i===UI.pdp.gi?'on':''}" data-act="gal" data-i="${i}" aria-label="Görsel ${i+1}">${productSVG(p,vw)}</button>`).join("")}</div>
-      <div class="main" id="gmain" data-act="zoom" aria-label="Görseli yakınlaştır"><div class="zi" id="gzi">${productSVG(p, views[UI.pdp.gi]||"studio")}</div><span class="hint">${ic("zoom")} Yakınlaştır</span></div>
+      <div class="main" id="gmain" data-act="zoom" role="button" tabindex="0" aria-label="Görseli yakınlaştır"><div class="zi" id="gzi">${productPhoto(p,{big:true,eager:true,sizes:"(max-width:767px) 100vw, 55vw"})}</div><span class="hint">${ic("zoom")} Yakınlaştır</span></div>
+      <p class="gnote">Temsili konsept ürün fotoğrafı — gerçek Bysmell ürünü değildir.</p>
     </div>
     <div class="pinfo">
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${p.isNew?`<span class="tag dark">Yeni</span>`:""}<span class="tag">Temsili ürün</span></div>
       <div class="sub">${famLabel(p.family)} · ${GENDERS[p.gender]} · ${CONC[p.conc]}</div>
       <h1>${esc(p.name)}</h1>
-      <p class="lead" style="font-size:17px">${esc(p.short)}</p>
-      <div class="pr" id="pdp-price">${fmtTL(v.price)}<small>${esc(volLabel(p,v))} · KDV dahil (demo fiyat)</small></div>
-      ${p.variants.length>1||!p.volLabel?`<div><div class="eyebrow" style="margin-bottom:10px">Hacim</div><div class="vols" role="radiogroup" aria-label="Hacim seçimi">${p.variants.map(x=>{const n=onlineStock(p,x.ml);return `<button role="radio" aria-checked="${x.ml===v.ml}" class="vol ${x.ml===v.ml?'on':''} ${n?'':'off'}" data-act="vol" data-ml="${x.ml}"><b>${x.ml} ml</b><span>${fmtTL(x.price)}</span></button>`;}).join("")}</div></div>`:`<div class="small muted">İçerik: ${esc(p.volLabel)}</div>`}
-      <div class="stockline"><span class="dot ${st.cls}"></span><span>${st.txt}</span>${st.ok?`<span class="muted small">· 1–3 iş günü içinde kargoda (demo)</span>`:""}</div>
+      <p class="lead">${esc(p.short)}</p>
+      <div class="pr" id="pdp-price">${fmtTL(v.price)}<small>${esc(volLabel(p,v))} · demo fiyat</small></div>
+      ${p.variants.length>1||!p.volLabel?`<div class="vols" role="radiogroup" aria-label="Hacim seçimi">${p.variants.map(x=>{const n=onlineStock(p,x.ml);return `<button role="radio" aria-checked="${x.ml===v.ml}" class="vol ${x.ml===v.ml?'on':''} ${n?'':'off'}" data-act="vol" data-ml="${x.ml}"><b>${x.ml} ml</b><span>${fmtTL(x.price)}</span></button>`;}).join("")}</div>`:`<div class="small muted">İçerik: ${esc(p.volLabel)}</div>`}
       <div class="buy"><div class="qty"><button data-act="pqty" data-d="-1" aria-label="Azalt">${ic("minus")}</button><span id="pqty" aria-live="polite">${UI.pdp.qty}</span><button data-act="pqty" data-d="1" aria-label="Artır">${ic("plus")}</button></div>
-        <button class="btn" data-act="padd" ${st.ok||st.store?"":"disabled"}>${st.ok?"Sepete ekle":st.store?"Mağazadan teslim için ekle":"Tükendi"}</button>
-        <button class="icon-btn" style="border:1px solid var(--line);width:52px;height:52px;border-radius:0" data-act="fav" data-id="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="Favorilere ekle"><span class="${isFav(p.id)?'on':''}">${ic("heart")}</span></button></div>
-      <label class="opt-box chk" style="cursor:pointer"><span style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-ch="pgift" ${DB.cart.giftWrap?"checked":""}> <span><b style="font-weight:500">Hediye paketi</b> <span class="muted small">— ipek kurdeleli kutu ve not kartı (+${fmtTL(GIFT_WRAP)})</span></span></span></label>
+        <button class="btn" data-act="padd" ${canBuy?"":"disabled"}>${st.ok?"Sepete ekle":st.store?"Mağazadan teslim için ekle":"Tükendi"}</button>
+        <button class="icon-btn favbtn" data-act="fav" data-id="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="Favorilere ekle">${ic("heart")}</button></div>
+      <div class="stockline"><span class="dot ${st.cls}"></span><span>${st.txt}</span>${st.ok?`<span class="muted">· 1–3 iş günü içinde kargoda</span>`:""}</div>
       <div class="opt-box">
-        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><span style="display:flex;gap:10px;align-items:center">${ic("store")}<b style="font-weight:500">Mağazadan teslim al</b></span><button class="link" data-act="store-stock" data-id="${p.id}">Mağaza stoklarını gör</button></div>
-        ${stores.map(s=>{const n=storeStock(p,v.ml,s.id);return `<div class="stockline small"><span class="dot ${n>2?'':n>0?'warn':'err'}"></span>${esc(s.name)} — ${n>0?`${v.ml} ml için ${n} adet · ücretsiz teslim alma`:`${v.ml} ml şu an yok`}</div>`;}).join("")}
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b>Mağazadan ücretsiz teslim al</b><button class="link" data-act="store-stock" data-id="${p.id}">Stokları gör</button></div>
+        ${stores.map(s=>{const n=storeStock(p,v.ml,s.id);return `<div class="stockline small"><span class="dot ${n>2?'':n>0?'warn':'err'}"></span>${esc(s.name)} — ${n>0?`${v.ml} ml stokta (${n})`:`${v.ml} ml şu an yok`}</div>`;}).join("")}
+        <label class="chk" style="margin-top:4px"><input type="checkbox" data-ch="pgift" ${DB.cart.giftWrap?"checked":""}> Hediye paketi ekle (+${fmtTL(GIFT_WRAP)})</label>
       </div>
       <div class="acc">
-        <details open><summary>Ürün açıklaması</summary><div class="ac">${esc(p.desc)}</div></details>
-        <details><summary>Notalar</summary><div class="ac"><b>Üst:</b> ${p.notes.top.join(", ")}<br><b>Orta:</b> ${p.notes.heart.join(", ")}<br><b>Alt:</b> ${p.notes.base.join(", ")}</div></details>
-        <details><summary>Teslimat ve iade</summary><div class="ac">${fmtTL(FREE_SHIP)} ve üzeri siparişlerde ücretsiz kargo; altında ${fmtTL(SHIP_FEE)} (demo). Mağazadan teslim alma ücretsizdir. Açılmamış ürünlerde 14 gün içinde iade (taslak koşul).</div></details>
-        <details><summary>Demo bilgisi</summary><div class="ac">Bu ürün, ad, görsel, fiyat ve stok bilgileriyle birlikte temsili olarak oluşturulmuştur ve gerçek bir Bysmell ürünü değildir.</div></details>
+        <details open><summary>Açıklama</summary><div class="ac">${esc(p.desc)}</div></details>
+        <details><summary>Teslimat ve iade</summary><div class="ac">${fmtTL(FREE_SHIP)} ve üzeri siparişlerde ücretsiz kargo; altında ${fmtTL(SHIP_FEE)} (demo koşul). Mağazadan teslim alma ücretsizdir.</div></details>
+        <details><summary>Demo bilgisi</summary><div class="ac">Ürün adı, fotoğraf, fiyat ve stok bilgileri temsilidir. Fotoğraf yapay zekâ ile üretilmiş özgün bir konsept görseldir; gerçek bir Bysmell ürününü veya ambalajını göstermez.</div></details>
       </div>
     </div>
   </div>
 
   <section class="sec dark"><div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Koku piramidi</div><h2 style="color:#F6EEDF">Zaman içinde açılan bir hikâye.</h2></div><p style="color:#B5A388">Parfüm tene sıkıldığı andan itibaren katman katman açılır: önce uçucu üst notalar, sonra karakteri belirleyen kalp, en son kalıcı taban.</p></div>
-    <div class="pyr">${pyramidSVG(p)}
-      <div class="tiers">${tiers.map(([k,t,d])=>`<div class="tier"><div><h4>${t}</h4><p>${d}</p></div><div class="nlist">${p.notes[k].map(n=>`<a class="nitem" href="#/parfumler?${k}=${encodeURIComponent(n)}"><span class="ni">${noteArt(n,true)}</span>${esc(n)}</a>`).join("")}</div></div>`).join("")}</div>
-    </div>
+    <div class="sec-head"><div><div class="eyebrow">Koku piramidi</div><h2>Zamanla açılan bir hikâye</h2></div><p class="muted">Üst notalar ilk anı, orta notalar karakteri, alt notalar kalıcı izi taşır.</p></div>
+    <div class="pyr2">${tiers.map(([k,t,d])=>{ const fams=[...new Set(p.notes[k].map(noteFamily))].slice(0,2); return `<div class="tier2"><div><h3>${t}</h3><div class="when">${d}</div></div>
+      <div class="names">${p.notes[k].map(n=>`<a href="#/parfumler?${k}=${encodeURIComponent(n)}">${esc(n)}</a>`).join(`<span> · </span>`)}</div>
+      <div class="ims">${fams.map(f=>`<div>${familyPhoto(f,{sizes:"104px"})}</div>`).join("")}</div></div>`;}).join("")}</div>
   </div></section>
 
-  <section class="sec"><div class="wrap two" style="gap:80px;align-items:start">
-    <div><div class="eyebrow">Koku profili</div><h2 style="margin:14px 0 10px">Karakter haritası</h2><p class="small muted" style="margin-bottom:30px">Değerler temsili ürün özellikleridir; laboratuvar ölçümü değildir. Koku bulucunun öneri algoritması bu verileri kullanır.</p>
+  <section class="sec white"><div class="wrap pdp-detail">
+    <div><div class="eyebrow">Koku profili</div><h3 style="margin:12px 0 8px">Karakter</h3><p class="tiny muted" style="margin-bottom:24px">Temsili ürün özellikleridir; laboratuvar ölçümü değildir.</p>
       <div class="profile">${prof.map(([k,l])=>`<div class="prow"><span>${l}</span><div class="pbar" role="meter" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${p.profile[k]}" aria-label="${l}"><i style="width:${p.profile[k]*10}%"></i></div><span class="small muted">${p.profile[k]}/10</span></div>`).join("")}</div></div>
-    <div><div class="eyebrow">Kullanım önerileri</div><h2 style="margin:14px 0 30px">Ne zaman, nerede?</h2>
-      <div class="uses">${[["gunluk","Günlük kullanım"],["gece","Gece kullanımı"],["ozel","Özel günler"]].map(([k,l])=>{const lv=useLevel(p,k);return `<div class="use"><span class="tiny muted" style="letter-spacing:.14em;text-transform:uppercase">${["","Uygun değil","Ara sıra","Uygun","Çok uygun","İdeal"][lv]}</span><h4>${l}</h4><div class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join("")}</div></div>`;}).join("")}
-        <div class="use"><span class="tiny muted" style="letter-spacing:.14em;text-transform:uppercase">Mevsim</span><h4>Mevsimler</h4><div class="small">${p.seasons.map(s=>SEASONS[s]).join(" · ")}</div></div></div></div>
+    <div><div class="eyebrow">Kullanım</div><h3 style="margin:12px 0 24px">Ne zaman tercih edilir?</h3>
+      <div class="uses">${[["gunluk","Günlük"],["gece","Gece"],["ozel","Özel günler"]].map(([k,l])=>{const lv=useLevel(p,k);return `<div class="use"><h4>${l}</h4><div class="lv" aria-label="${lv}/5">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join("")}</div></div>`;}).join("")}
+        <div class="use"><h4>Mevsim</h4><span class="small muted">${p.seasons.map(s=>SEASONS[s]).join(" · ")}</span></div></div></div>
   </div></section>
 
-  <section class="sec cream tight"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Benzer parfümler</div><h2>Bunları da sevebilirsiniz.</h2></div></div><div class="grid">${sims.map(x=>pcard(x,{notes:false})).join("")}</div></div></section>
+  <section class="sec tight"><div class="wrap"><div class="sec-head"><h2>Benzer kokular</h2></div><div class="grid">${sims.map(x=>pcard(x)).join("")}</div></div></section>
 
-  <div class="sticky-atc"><div class="pi"><b>${esc(p.name)}</b>${v.ml} ml · ${fmtTL(v.price)}</div><button class="btn" data-act="padd" ${st.ok||st.store?"":"disabled"}>Sepete ekle</button></div>`;
+  <div class="sticky-atc"><div class="pi"><b>${esc(p.name)}</b>${v.ml} ml · ${fmtTL(v.price)}</div><button class="btn" data-act="padd" ${canBuy?"":"disabled"}>Sepete ekle</button></div>`;
 });
 function bindGallery(){
   const m = $("#gmain"), z = $("#gzi"); if(!m) return;
   m.addEventListener("mousemove", e=>{ const r=m.getBoundingClientRect(); z.style.transformOrigin = `${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`; });
   m.addEventListener("mouseleave", ()=>m.classList.remove("zoom"));
+  m.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); m.classList.toggle("zoom"); } });
 }
 Object.assign(ACT, {
-  "gal": t=>{ UI.pdp.gi = +t.dataset.i; const p=P(UI.pdp.id); const views=p.type==="set"?["studio","detail"]:["studio","mood","detail"]; $("#gzi").innerHTML = productSVG(p, views[UI.pdp.gi]); $$(".gal .thumbs button").forEach((b,i)=>b.classList.toggle("on", i===UI.pdp.gi)); },
   "zoom": (t,e)=>{ const r=t.getBoundingClientRect(); $("#gzi").style.transformOrigin = `${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`; t.classList.toggle("zoom"); },
   "vol": t=>{ UI.pdp.ml = +t.dataset.ml; UI.pdp.qty = 1; const y=scrollY; route(); scrollTo(0,y); },
   "pqty": t=>{ UI.pdp.qty = Math.max(1, Math.min(10, UI.pdp.qty + +t.dataset.d)); $("#pqty").textContent = UI.pdp.qty; },
   "padd": ()=>{ const ok = addToCart(UI.pdp.id, UI.pdp.ml, UI.pdp.qty); if(ok!==false){ UI.pdp.qty=1; const q=$("#pqty"); if(q) q.textContent=1; } },
   "store-stock": t=>{ const p=P(t.dataset.id); const ss=visibleStores();
-    openModal("Mağaza stok durumu", `<p class="small muted" style="margin-bottom:16px">${esc(p.name)} — demo stok verisi; merkez depo ve mağaza stokları ayrı tutulur.</p>
+    openModal("Stok durumu", `<p class="small muted" style="margin-bottom:16px">${esc(p.name)} — demo stok verisi; merkez depo ve mağaza stokları ayrı tutulur.</p>
      <div class="tscroll"><table class="t"><thead><tr><th>Konum</th>${p.variants.map(v=>`<th>${v.ml} ml</th>`).join("")}</tr></thead><tbody>
-     <tr><td>Online / Merkez depo</td>${p.variants.map(v=>`<td>${onlineStock(p,v.ml)||"—"}</td>`).join("")}</tr>
-     ${ss.map(s=>`<tr><td><a href="#/magaza/${s.id}" class="link" style="font-size:11px">${esc(s.name)}</a></td>${p.variants.map(v=>`<td>${storeStock(p,v.ml,s.id)||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+     <tr><td>Online (merkez depo)</td>${p.variants.map(v=>`<td>${onlineStock(p,v.ml)||"—"}</td>`).join("")}</tr>
+     ${ss.map(s=>`<tr><td><a href="#/magaza/${s.id}" class="link">${esc(s.name)}</a></td>${p.variants.map(v=>`<td>${storeStock(p,v.ml,s.id)||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
      <p class="small" style="margin-top:16px">Mağazadan teslim almak için ürünü sepete ekleyin ve ödeme adımında <b>Mağazadan teslim alma</b>yı seçin.</p>`); }
 });
 CH["pgift"] = t=>{ DB.cart.giftWrap = t.checked; save(); toast(t.checked?"Hediye paketi siparişe eklenecek":"Hediye paketi kaldırıldı","gift"); };
 
 /* ---------------- KOKU BULUCU ---------------- */
+// Seçenek: [anahtar, başlık, açıklama, görsel(dosya) | null]
 const FQ = [
   {k:"g", q:"Nasıl bir parfüm arıyorsunuz?", hint:"Size en yakın tarzı seçin.", opts:[
-    ["kadin","Kadınsı","Zarif, çiçeksi ya da tatlı yorumlar","flower","#E3A1AE"],["erkek","Erkeksi","Odunsu, aromatik ve net karakterler","wood","#8C6240"],
-    ["unisex","Unisex","Kalıplara sığmayan, herkese ait kokular","musk","#D9CDBB"],["hediye","Hediye için","Geniş beğeniye hitap eden seçimler","berry","#B08D57"]]},
-  {k:"fam", q:"Hangi kokuları tercih edersiniz?", hint:"Ferah, tatlı, odunsu, çiçeksi veya baharatlı — en çok hangisi sizi çeker?", opts:[
-    ["ferah","Ferah","Narenciye, deniz, yeşil notalar","citrus","#E2C842"],["tatli","Tatlı","Vanilya, bal, meyveler","vanilla","#3B2618"],
-    ["odunsu","Odunsu","Sedir, sandal ağacı, vetiver","wood","#B9875B"],["ciceksi","Çiçeksi","Yasemin, gül, süsen","rose","#C2566A"],["baharatli","Baharatlı","Kakule, safran, tarçın","spice","#9B4E2C"]]},
-  {k:"occ", multi:true, q:"Parfümü hangi ortamlarda kullanacaksınız?", hint:"Birden fazla seçebilirsiniz.", opts:[
-    ["gunluk","Günlük","Gün boyu, rahat ve doğal","leaf","#7E9A5A"],["is","İş / Ofis","Ölçülü ve profesyonel","grass","#7B7A4A"],
-    ["gece","Gece","Akşam yemekleri, buluşmalar","smoke","#8E8A85"],["ozel","Özel günler","Kutlamalar, davetler, anlar","amber","#C98B2F"]]},
-  {k:"int", q:"Hafif, dengeli ya da yoğun?", hint:"Kokunun ne kadar belirgin olmasını istersiniz?", opts:[
-    ["hafif","Hafif","Tene yakın, sakin bir iz","musk","#E8E1D6"],["dengeli","Dengeli","Fark edilir ama ölçülü","drop","#C9A45E"],["yogun","Yoğun","Uzun süre kalan, iddialı","amber","#9A6A2A"]]},
-  {k:"price", q:"Hangi fiyat aralığını tercih edersiniz?", hint:"Demo fiyatlar üzerinden filtrelenir.", opts:[
-    ["0-1500","1.500 TL altı","Keşif ve günlük kullanım","pear","#C7C46A"],["1500-2500","1.500 – 2.500 TL","En geniş seçenek","peach","#F0A57A"],
-    ["2500-99999","2.500 TL üzeri","Yoğun ve özel kokular","amber","#C98B2F"],["0-99999","Fark etmez","En uygun kokuyu göster","sparkle","#B08D57"]]}
+    ["kadin","Kadınsı","Zarif, çiçeksi ya da tatlı yorumlar","kategori-kadin"],["erkek","Erkeksi","Odunsu, aromatik ve net karakterler","kategori-erkek"],
+    ["unisex","Unisex","Kalıplara sığmayan, herkese ait kokular","kategori-unisex"],["hediye","Hediye için","Geniş beğeniye hitap eden seçimler","kategori-hediye"]]},
+  {k:"fam", sq:true, q:"Hangi kokular sizi çekiyor?", hint:"Ferah, tatlı, odunsu, çiçeksi ya da baharatlı — en yakın olanı seçin.", opts:[
+    ["ferah","Ferah","Narenciye ve yeşil notalar","koku-ferah"],["tatli","Tatlı","Vanilya, amber, bal","koku-oryantal"],
+    ["odunsu","Odunsu","Sedir, sandal ağacı, vetiver","koku-odunsu"],["ciceksi","Çiçeksi","Yasemin, gül, süsen","koku-ciceksi"],["baharatli","Baharatlı","Kakule, safran, tarçın","koku-baharatli"]]},
+  {k:"occ", multi:true, q:"Parfümü hangi anlarda kullanacaksınız?", hint:"Birden fazla seçebilirsiniz.", opts:[
+    ["gunluk","Günlük","Gün boyu, doğal ve rahat"],["is","İş","Ölçülü ve profesyonel"],["gece","Gece","Akşam yemekleri, buluşmalar"],["ozel","Özel günler","Kutlamalar ve davetler"]]},
+  {k:"int", q:"Ne kadar belirgin olsun?", hint:"Kokunun yoğunluğunu seçin.", opts:[
+    ["hafif","Hafif","Tene yakın, sakin bir iz"],["dengeli","Dengeli","Fark edilir ama ölçülü"],["yogun","Yoğun","Uzun süre kalan, iddialı"]]},
+  {k:"price", q:"Hangi fiyat aralığı size uygun?", hint:"Demo fiyatlar üzerinden değerlendirilir.", opts:[
+    ["0-1500","1.500 TL altı","Keşif ve günlük kullanım"],["1500-2500","1.500 – 2.500 TL","En geniş seçenek"],
+    ["2500-99999","2.500 TL üzeri","Yoğun ve özel kokular"],["0-99999","Fark etmez","En uygun kokuyu göster"]]}
 ];
 function recommend(a){
   const dim = {ferah:"fresh", tatli:"sweet", odunsu:"woody", baharatli:"spicy", ciceksi:null};
@@ -373,41 +363,46 @@ on(/^\/koku-bulucu$/, r=>{
 function finderRender(){
   const el = $("#finder"); if(!el) return;
   const F = UI.finder, n = FQ.length;
-  const head = `<div class="fh"><a href="#/" class="logo light" aria-label="Ana sayfa"><span class="w">bySmell</span><span class="s">Koku bulucu</span></a>
-    <div class="prog" aria-label="İlerleme">${F.step<n?`<span>${F.step+1} / ${n}</span>${FQ.map((_,i)=>`<i class="${i<=F.step?'on':''}"></i>`).join("")}`:`<span>Sonuçlar</span>`}</div>
-    <button class="icon-btn" style="color:#EADFCB" data-act="goto" data-h="#/" aria-label="Kapat">${ic("x")}</button></div>`;
+  const pct = F.step>=n ? 100 : Math.round(F.step/n*100);
+  const head = `<div class="fh"><a href="#/" class="logo" aria-label="Ana sayfa">bySmell<sup>®</sup></a>
+    <span class="prog" aria-live="polite">${F.step<n?`${F.step+1} / ${n}`:`Sonuçlar`}</span>
+    <button class="icon-btn" data-act="goto" data-h="#/" aria-label="Koku bulucuyu kapat">${ic("x")}</button>
+    <div class="progline" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`;
   if(F.step<n){
     const q = FQ[F.step], val = F.a[q.k];
     const sel = o => q.multi? (val||[]).includes(o) : val===o;
     const ready = q.multi? (val||[]).length>0 : !!val;
-    el.innerHTML = head + `<div class="fb"><div class="fstep" key="${F.step}">
-      <div class="eyebrow">Soru ${F.step+1}</div><h2>${q.q}</h2><p class="hint">${q.hint}</p>
-      <div class="answers" role="${q.multi?'group':'radiogroup'}">${q.opts.map(([k,t,d,art,col])=>`<button class="ans ${sel(k)?'on':''}" data-act="fans" data-k="${k}" role="${q.multi?'checkbox':'radio'}" aria-checked="${sel(k)}"><span class="ai">${art==="sparkle"?`<svg viewBox="0 0 24 24" fill="none" stroke="#D4B67C" stroke-width="1.2">${ICONS.sparkle}</svg>`:artByType(art,col,true)}</span><b>${t}</b><span>${d}</span></button>`).join("")}</div>
-      <div class="ff"><div style="display:flex;gap:10px">${F.step>0?`<button class="btn line-light" data-act="fprev">${ic("arrowL")} Önceki</button>`:""}${F.step>0?`<button class="link" style="color:#B5A388" data-act="freset">Baştan başla</button>`:""}</div>
-        <button class="btn light" data-act="fnext" ${ready?"":"disabled"}>${F.step===n-1?"Sonuçları göster":"Sonraki"} ${ic("arrow")}</button></div></div></div>`;
+    const withImg = q.opts.some(o=>o[3]);
+    el.innerHTML = head + `<div class="fb"><div class="fstep">
+      <div class="eyebrow gold">Soru ${F.step+1}</div><h2>${q.q}</h2><p class="hint">${q.hint}</p>
+      <div class="answers ${withImg?(q.sq?'sq':''):'text'}" role="${q.multi?'group':'radiogroup'}" aria-label="${esc(q.q)}">${q.opts.map(([k,t,d,img])=>`<button class="ans ${sel(k)?'on':''}" data-act="fans" data-k="${k}" role="${q.multi?'checkbox':'radio'}" aria-checked="${sel(k)}">
+        ${img?`<span class="ai">${imgTag(img, t+" — temsili görsel", {sizes:"(max-width:767px) 50vw, 20vw"})}<span class="ck">${ic("check")}</span></span>`:`<span class="ck">${ic("check")}</span>`}
+        <span><b>${t}</b></span><span class="d">${d}</span></button>`).join("")}</div>
+      <div class="ff"><div style="display:flex;gap:16px;align-items:center">${F.step>0?`<button class="btn ghost sm" data-act="fprev">${ic("arrowL")} Geri</button><button class="link" data-act="freset">Baştan başla</button>`:`<span class="small muted">Yaklaşık 1 dakika</span>`}</div>
+        <button class="btn" data-act="fnext" ${ready?"":"disabled"}>${F.step===n-1?"Sonuçları göster":"Devam"} ${ic("arrow")}</button></div></div></div>`;
   } else {
     const res = recommend(F.a);
     F.res = res;
+    const picks = [FQ[0].opts.find(o=>o[0]===F.a.g)?.[1], FQ[1].opts.find(o=>o[0]===F.a.fam)?.[1], (F.a.occ||[]).map(o=>OCCASIONS[o]).join(", "), INTENSITY[F.a.int], FQ[4].opts.find(o=>o[0]===F.a.price)?.[1]].filter(Boolean).join(" · ");
     el.innerHTML = head + `<div class="fb"><div class="fstep">
-      <div class="eyebrow">Size özel öneriler</div><h2>Bu kokular sizi anlatıyor.</h2>
-      <p class="hint">Seçimleriniz: ${[FQ[0].opts.find(o=>o[0]===F.a.g)?.[1], FQ[1].opts.find(o=>o[0]===F.a.fam)?.[1], (F.a.occ||[]).map(o=>OCCASIONS[o]).join(", "), INTENSITY[F.a.int], FQ[4].opts.find(o=>o[0]===F.a.price)?.[1]].filter(Boolean).join(" · ")}</p>
-      <div class="res">${res.map((x,i)=>`<article class="rcard"><div class="th">${productSVG(x.p,"studio")}<span class="rank tag dark">${i===0?"En uygun":"#"+(i+1)}</span></div>
-        <div class="bd"><div class="match"><span>${famLabel(x.p.family)} · ${GENDERS[x.p.gender]}</span><b>%${x.score} eşleşme</b></div>
+      <div class="eyebrow gold">Size özel</div><h2>Bu kokular sizi anlatıyor.</h2>
+      <p class="hint">${esc(picks)}</p>
+      <div class="res">${res.map((x,i)=>`<article class="rcard"><a class="th" href="#/urun/${x.p.slug}">${productPhoto(x.p,{sizes:"(max-width:767px) 100vw, 33vw"})}<span class="rank">${i===0?"En uygun":"#"+(i+1)}</span></a>
+        <div class="bd"><div class="match"><span>${famLabel(x.p.family)} · ${GENDERS[x.p.gender]}</span><b>%${x.score} uyum</b></div>
           <h3>${esc(x.p.name)}</h3><p class="small muted">${esc(x.p.short)}</p>
-          <div class="tiny" style="letter-spacing:.14em;text-transform:uppercase;color:var(--cocoa)">Neden önerildi?</div>
           <ul>${x.why.map(w=>`<li>${ic("check")}<span>${esc(w)}</span></li>`).join("")}</ul>
-          <div class="note-chips">${x.feat.map(f=>`<span class="tag">${esc(f)}</span>`).join("")}</div>
-          <div class="acts"><a class="btn ghost sm" href="#/urun/${x.p.slug}">Ürünü incele</a><button class="btn sm" data-act="add" data-id="${x.p.id}" data-ml="${x.ml}">Sepete ekle</button></div></div></article>`).join("")}</div>
-      <div class="ff"><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line-light" data-act="fprev">${ic("arrowL")} Cevapları düzenle</button><button class="link" style="color:#B5A388" data-act="freset">Baştan başla</button></div>
-        <button class="btn light" data-act="fsave">${ic("user")} Koku profilime kaydet</button></div>
-      <p class="tiny" style="color:#8F7C62;margin-top:14px">Öneriler; ürün veri setindeki koku ailesi, nota, temsili profil değerleri, kullanım ortamı, yoğunluk ve fiyat verileri üzerinden çalışan çevrimdışı bir puanlama algoritmasıyla hesaplanır.</p>
+          ${x.feat.length?`<div class="feat">Eşleşen özellikler: ${x.feat.map(esc).join(", ")}</div>`:""}
+          <div class="acts"><a class="btn ghost sm" href="#/urun/${x.p.slug}">İncele</a><button class="btn sm" data-act="add" data-id="${x.p.id}" data-ml="${x.ml}">Sepete ekle</button></div></div></article>`).join("")}</div>
+      <div class="ff"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" data-act="fprev">${ic("arrowL")} Cevapları düzenle</button><button class="link" data-act="freset">Baştan başla</button></div>
+        <button class="btn" data-act="fsave">Koku profilime kaydet</button></div>
     </div></div>`;
   }
+  el.scrollTop = 0;
 }
 Object.assign(ACT, {
   "fans": t=>{ const F=UI.finder, q=FQ[F.step], k=t.dataset.k;
     if(q.multi){ const a=F.a[q.k]||[]; F.a[q.k] = a.includes(k)?a.filter(x=>x!==k):[...a,k]; finderRender(); }
-    else { F.a[q.k]=k; finderRender(); setTimeout(()=>{ if(UI.finder.step===FQ.indexOf(q)&&UI.finder.a[q.k]===k){ UI.finder.step++; finderRender(); } }, 380); } },
+    else { F.a[q.k]=k; finderRender(); setTimeout(()=>{ if(UI.finder.step===FQ.indexOf(q)&&UI.finder.a[q.k]===k){ UI.finder.step++; finderRender(); } }, 300); } },
   "fnext": ()=>{ UI.finder.step = Math.min(FQ.length, UI.finder.step+1); finderRender(); },
   "fprev": ()=>{ UI.finder.step = Math.max(0, UI.finder.step-1); finderRender(); },
   "freset": ()=>{ UI.finder = {step:0, a:{}}; finderRender(); },
@@ -418,20 +413,14 @@ Object.assign(ACT, {
 /* ---------------- KOKU REHBERİ ---------------- */
 on(/^\/koku-rehberi$/, ()=>{
   setMeta("Koku Rehberi","Koku aileleri, notalar ve parfüm yoğunlukları hakkında rehber.");
-  const notes = Object.keys(NOTE_ART).sort((a,b)=>a.localeCompare(b,"tr"));
-  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Koku Rehberi</span></div><div class="eyebrow">Rehber</div><h1>Koku Rehberi</h1><p>Koku ailelerini, notaların rolünü ve yoğunluk farklarını öğrenin; imzanızı daha bilinçli seçin.</p></div></section>
-  <section class="sec tight"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">01 — Aileler</div><h2>Altı koku ailesi</h2></div></div>
-    <div class="three">${Object.entries(FAMILIES).map(([k,f])=>`<a href="#/koku-ailesi/${k}" class="panel-card reveal" style="display:grid;grid-template-columns:80px 1fr;gap:20px;align-items:center"><span style="width:80px">${familyArt(k)}</span><span><h4 style="font-size:24px">${f.label}</h4><span class="small muted">${f.desc}</span><br><span class="link" style="margin-top:10px">${pub().filter(p=>p.family===k).length} ürünü gör</span></span></a>`).join("")}</div></div></section>
-  <section class="sec dark tight"><div class="wrap pyr"><div style="max-width:380px;margin:0 auto;width:100%">${pyramidSVG({})}</div>
-    <div><div class="eyebrow">02 — Piramit</div><h2 style="color:#F6EEDF;margin:14px 0 20px">Notalar nasıl çalışır?</h2>
-    <div class="tiers"><div class="tier"><div><h4>Üst</h4></div><p style="color:#CDBB9D;font-size:14px">İlk hissedilen kokular. Uçucudur; genellikle narenciye ve hafif baharatlardır.</p></div>
-    <div class="tier"><div><h4>Orta</h4></div><p style="color:#CDBB9D;font-size:14px">Parfümün karakterini oluşturan kalp notaları; çiçekler ve baharatlar burada yaşar.</p></div>
-    <div class="tier"><div><h4>Alt</h4></div><p style="color:#CDBB9D;font-size:14px">Kokunun kalıcı temel karakteri. Odunsu, reçineli ve miskli notalar saatlerce kalır.</p></div></div></div></div></section>
-  <section class="sec tight"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">03 — Nota sözlüğü</div><h2>Notaya göre keşfedin</h2></div><p>Bir notaya tıklayın; o notayı içeren parfümler listelensin.</p></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px">${notes.map(n=>{const c=pub().filter(p=>allNotes(p).includes(n)).length;return `<a href="#/parfumler?q=${encodeURIComponent(n)}" class="famc" style="padding:18px 10px;gap:8px"><span style="width:52px">${noteArt(n)}</span><b style="font-weight:500;font-size:13.5px">${esc(n)}</b><span class="tiny muted">${c} ürün</span></a>`;}).join("")}</div></div></section>
-  <section class="sec cream tight"><div class="wrap"><div class="eyebrow">04 — Yoğunluk</div><h2 style="margin:14px 0 30px">EDT, EDP, Extrait</h2>
-    <div class="three">${[["EDT","Eau de Toilette","Daha hafif ve ferah; günlük kullanım ve sıcak havalar için."],["EDP","Eau de Parfum","Dengeli kalıcılık; gündüzden akşama geçişte güvenli tercih."],["EXT","Extrait de Parfum","En yoğun konsantrasyon; az miktarla uzun süren derin bir iz."]].map(([k,t,d])=>`<div class="panel-card"><div class="eyebrow gold">${k}</div><h3 style="margin:10px 0">${t}</h3><p class="small muted">${d}</p><a class="link" style="margin-top:14px" href="#/parfumler?conc=${k}">Ürünler</a></div>`).join("")}</div>
-    <div class="center" style="margin-top:50px"><a class="btn" href="#/koku-bulucu">Kokunu Bul testine başla</a></div></div></section>`;
+  const byFam = {}; Object.keys(NOTE_ART).forEach(n=>{ const f=noteFamily(n); (byFam[f]=byFam[f]||[]).push(n); });
+  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Koku Rehberi</span></div><h1>Koku Rehberi</h1><p>Koku ailelerini, notaların rolünü ve yoğunluk farklarını tanıyın; imzanızı daha bilinçli seçin.</p></div></section>
+  <section class="sec tight" style="padding-top:24px"><div class="wrap"><div class="famlist rg">${Object.entries(FAMILIES).map(([k,f])=>`<a href="#/koku-ailesi/${k}" class="famc"><div class="ic">${familyPhoto(k,{sizes:"(max-width:767px) 50vw, 33vw"})}</div><h4 style="font-size:26px">${f.label}</h4><p>${f.desc}</p><p class="small" style="color:var(--ink-2)">${(byFam[k]||[]).slice(0,6).join(" · ")}</p></a>`).join("")}</div></div></section>
+  <section class="sec dark tight"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Piramit</div><h2>Notalar nasıl çalışır?</h2></div></div>
+    <div class="pyr2">${[["Üst notalar","İlk 15 dakika","Uçucu ve parlak; genellikle narenciye ve hafif baharatlar.","ferah"],["Orta notalar","15 dakika – 3 saat","Kokunun kalbi; çiçekler ve baharatlar burada yaşar.","ciceksi"],["Alt notalar","3 saat ve sonrası","Kalıcı iz; odunlar, reçineler, vanilya ve misk.","odunsu"]].map(([t,w,d,f])=>`<div class="tier2"><div><h3>${t}</h3><div class="when">${w}</div></div><div class="names" style="font-size:20px">${d}</div><div class="ims"><div>${familyPhoto(f,{sizes:"104px"})}</div></div></div>`).join("")}</div></div></section>
+  <section class="sec tight"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Yoğunluk</div><h2>EDT, EDP, Extrait</h2></div></div>
+    <div class="three">${[["EDT","Eau de Toilette","Daha hafif ve ferah; günlük kullanım ve sıcak havalar için."],["EDP","Eau de Parfum","Dengeli kalıcılık; gündüzden akşama güvenli tercih."],["EXT","Extrait de Parfum","En yoğun konsantrasyon; az miktarla uzun süren derin bir iz."]].map(([k,t,d])=>`<div style="border-top:1px solid var(--esp);padding-top:20px;display:grid;gap:10px"><div class="eyebrow gold">${k}</div><h3>${t}</h3><p class="small muted">${d}</p><a class="link" href="#/parfumler?conc=${k}">Ürünleri gör</a></div>`).join("")}</div>
+    <div style="margin-top:64px"><a class="btn" href="#/koku-bulucu">Kokunu Bul</a></div></div></section>`;
 });
 
 /* ---------------- HEDİYE ---------------- */
@@ -442,12 +431,12 @@ on(/^\/hediye$/, r=>{
   const sets = pub().filter(p=>p.type==="set");
   const bud = {"0-1500":[0,1500],"1500-2500":[1500,2500],"2500-99999":[2500,99999]}[b];
   const bItems = bud? pub().filter(p=>p.variants.some(v=>v.price>=bud[0]&&v.price<=bud[1])).sort((x,y)=>(y.type==="set")-(x.type==="set")||minPrice(x)-minPrice(y)).slice(0,8) : [];
-  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Hediye Seçenekleri</span></div><div class="eyebrow">Hediye</div><h1>Hatırlanacak bir hediye.</h1><p>Hediye setleri, bütçeye göre öneriler, hediye paketi ve kişisel notla — tamamı sipariş akışına entegre.</p></div></section>
-  <section class="sec tight"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Hediye setleri</div><h2>Hazır kutular</h2></div><a class="link" href="#/kategori/hediye-setleri">Tümü ${ic("arrow")}</a></div><div class="grid g3">${sets.map(p=>pcard(p)).join("")}</div></div></section>
-  <section class="sec cream tight" id="butce"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Bütçeye göre</div><h2>Bütçenizi seçin</h2></div></div>
-    <div class="budget">${[["0-1500","1.500 TL altı"],["1500-2500","1.500 – 2.500 TL"],["2500-99999","2.500 TL üzeri"]].map(([k,l])=>`<a class="chip ${b===k?'on':''}" style="padding:12px 20px;font-size:13px" href="#/hediye?butce=${k}">${l}</a>`).join("")}</div>
-    <div style="margin-top:34px">${bud? `<div class="grid">${bItems.map(p=>pcard(p,{notes:false})).join("")}</div>`:`<p class="muted">Bir bütçe aralığı seçtiğinizde uygun parfüm ve setler burada listelenir.</p>`}</div></div></section>
-  <section class="sec tight"><div class="wrap two" style="gap:70px;align-items:start">
+  return `<section class="pband"><div class="fill">${scene("kategori-hediye","Hediye kutusu — temsili görsel")}</div><div class="wrap copy"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Hediye</span></div><h1>Hatırlanacak bir hediye.</h1><p>Bütçeye göre öneriler, hediye paketi ve kişisel not — tamamı sipariş akışına entegre.</p></div></section>
+  ${sets.length?`<section class="sec tight"><div class="wrap"><div class="sec-head"><div><h2>Hediye setleri</h2></div><a class="link" href="#/kategori/hediye-setleri">Tümü ${ic("arrow")}</a></div><div class="grid g3">${sets.map(p=>pcard(p)).join("")}</div></div></section>`:""}
+  <section class="sec tight" id="butce"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Bütçeye göre</div><h2>Bütçenizi seçin</h2></div></div>
+    <div class="budget">${[["0-1500","1.500 TL altı"],["1500-2500","1.500 – 2.500 TL"],["2500-99999","2.500 TL üzeri"]].map(([k,l])=>`<a class="chip ${b===k?'on':''}" href="#/hediye?butce=${k}">${l}</a>`).join("")}</div>
+    <div style="margin-top:34px">${bud? `<div class="grid">${bItems.map(p=>pcard(p)).join("")}</div>`:`<p class="muted">Bir bütçe aralığı seçtiğinizde uygun parfümler burada listelenir.</p>`}</div></div></section>
+  <section class="sec tight white"><div class="wrap two" style="gap:70px;align-items:start">
     <div><div class="eyebrow">Hediye paketi & not</div><h2 style="margin:14px 0 18px">Kişisel bir dokunuş</h2><p class="muted" style="margin-bottom:24px">Ürünler ipek kurdeleli kutuda, fiyat bilgisi olmadan gönderilir. Notunuz el yazısı görünümlü bir kartla pakete eklenir (demo).</p>
       <form class="fields" data-form="giftnote" style="grid-template-columns:1fr">
         <label class="chk"><input type="checkbox" name="wrap" ${DB.cart.giftWrap?"checked":""}> Siparişime hediye paketi ekle (+${fmtTL(GIFT_WRAP)})</label>
@@ -457,10 +446,10 @@ on(/^\/hediye$/, r=>{
       <div id="gcard">${giftCardHTML()}</div></div>
   </div></section>`;
 });
-const GC_DESIGNS = [["#2B1D12","#6E4F33"],["#B08D57","#6E4F33"],["#C98E8E","#7A4652"],["#4E6B4A","#24331F"]];
+const GC_DESIGNS = [["#17110E","#3A2C22"],["#B79972","#7E6545"],["#5B3A3A","#2A1A1A"],["#3F4A3C","#1E241C"]];
 function giftCardHTML(){
   const g = UI.gc, d = GC_DESIGNS[g.design];
-  return `<div class="gcard-prev" style="background:linear-gradient(135deg,${d[0]},${d[1]})"><div style="display:flex;justify-content:space-between"><span class="serif" style="font-size:28px;font-weight:600;color:#F3DFA8">bySmell</span><span class="tiny" style="letter-spacing:.2em">HEDİYE KARTI · DEMO</span></div>
+  return `<div class="gcard-prev" style="background:linear-gradient(135deg,${d[0]},${d[1]})"><div style="display:flex;justify-content:space-between"><span class="serif" style="font-size:28px">bySmell</span><span class="tiny">Hediye kartı · demo</span></div>
     <div><div class="amt">${fmtTL(g.amount)}</div><div class="small" style="opacity:.85">${g.to?esc(g.to)+" için":"Alıcı adı"}${g.msg?` — “${esc(g.msg)}”`:""}</div></div></div>
    <div style="display:grid;gap:16px;margin-top:24px">
     <div class="budget">${[500,1000,1500,2500].map(a=>`<button class="chip ${g.amount===a?'on':''}" data-act="gc-amt" data-a="${a}">${fmtTL(a)}</button>`).join("")}</div>
@@ -479,76 +468,50 @@ FORMS["giftnote"] = f=>{ DB.cart.giftWrap = f.wrap.checked; DB.cart.giftNote = f
 
 /* ---------------- MAĞAZALAR ---------------- */
 on(/^\/magazalar$/, r=>{
-  setMeta("Mağazalarımız","Bysmell mağaza bulucu: mağaza listesi, çalışma saatleri, yol tarifi ve ürün stok durumu.");
+  setMeta("Mağaza","Bysmell mağaza deneyimi: mağazada keşif, yol tarifi, iletişim ve mağazadan teslim alma.");
   const all = visibleStores();
-  const city = r.q.sehir||"", dist = r.q.ilce||"";
-  const list = all.filter(s=>(!city||s.city===city)&&(!dist||s.district===dist));
-  const sel = list.find(s=>s.id===UI.store.sel) || list[0];
+  const sel = all.find(s=>s.id===UI.store.sel) || all[0];
   UI.store.sel = sel && sel.id;
-  const cities = [...new Set(all.map(s=>s.city))], dists = [...new Set(all.filter(s=>!city||s.city===city).map(s=>s.district))];
   const sp = UI.store.pid ? P(UI.store.pid) : null;
-  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Mağazalarımız</span></div><div class="eyebrow">Mağaza bulucu</div><h1>Kokuları yerinde keşfedin.</h1><p>Şu an yalnızca doğrulanmış mağaza listelenir. Yeni mağazalar yönetim panelinden eklendiğinde bu sayfaya otomatik yansır.</p></div></section>
+  const mapq = sel ? encodeURIComponent(`${sel.district}, ${sel.city}`) : "";
+  return `<section class="pband"><div class="fill">${scene("editorial-magaza","Hayali butik tasarım konsepti — gerçek mağaza fotoğrafı değildir")}</div>
+    <div class="wrap copy"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Mağaza</span></div><h1>Kokuları yerinde keşfedin.</h1><p>Görsel, butik deneyimini anlatan bir tasarım konseptidir; gerçek mağaza fotoğrafı değildir.</p></div></section>
   <div class="wrap stores">
-    <div class="slist">
-      <div class="two" style="gap:10px"><select class="select" data-ch="st-city" aria-label="Şehir"><option value="">Tüm şehirler</option>${cities.map(c=>`<option ${c===city?"selected":""}>${esc(c)}</option>`).join("")}</select>
-        <select class="select" data-ch="st-dist" aria-label="İlçe"><option value="">Tüm ilçeler</option>${dists.map(c=>`<option ${c===dist?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
-      <div class="small muted">${list.length} mağaza</div>
-      ${list.map(s=>`<div class="sitem ${sel&&s.id===sel.id?'on':''}" data-act="store-select" data-id="${s.id}" tabindex="0">
-        <div style="display:flex;justify-content:space-between;gap:10px"><h4>${esc(s.name)}</h4>${s.verified?`<span class="tag ok">Doğrulanmış</span>`:""}</div>
-        <div class="ico-row">${ic("pin")}<span>${esc(s.address)}</span></div>
-        <div class="ico-row">${ic("clock")}<span>Bugün ${esc(todayHours(s))}${s.hoursDemo?' <span class="tiny muted">(demo)</span>':""}</span></div>
-        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><a class="btn sm" href="#/magaza/${s.id}">Detay</a>${s.maps?`<a class="btn ghost sm" href="${esc(s.maps)}" target="_blank" rel="noopener">Yol tarifi ${ic("ext")}</a>`:""}</div></div>`).join("") || `<div class="empty"><p>Bu filtrede mağaza yok.</p></div>`}
-      <div class="coming" style="border-color:var(--line);color:var(--muted)">Yeni mağazalar açıldıkça burada listelenecek.</div>
-      <div class="panel-card" style="display:grid;gap:12px"><div class="eyebrow">Ürün stok sorgula</div>
+    <div class="slist">${sel?`
+      <div class="sitem">
+        <div class="eyebrow gold">İlk mağaza</div>
+        <h2>${esc(sel.name)}</h2>
+        <div class="ico-row">${ic("pin")}<span>${esc(sel.address)}</span></div>
+        <div class="ico-row">${ic("phone")}<span>${esc(sel.phone)}${sel.phoneNote?` <span class="tiny muted">— ${esc(sel.phoneNote)}</span>`:""}</span></div>
+        <div class="hours" style="margin-top:6px"><span class="muted">Hafta içi</span><span>${esc(sel.hours.weekday)}</span><span class="muted">Cumartesi</span><span>${esc(sel.hours.sat)}</span><span class="muted">Pazar</span><span>${esc(sel.hours.sun)}</span></div>
+        ${sel.hoursDemo?`<p class="tiny muted">Tam adres ve çalışma saatleri Bysmell tarafından teyit edilecektir (demo bilgi).</p>`:""}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${sel.maps?`<a class="btn" href="${esc(sel.maps)}" target="_blank" rel="noopener">Yol tarifi al ${ic("ext")}</a>`:""}<a class="btn ghost" href="#/sayfa/iletisim">İletişim</a></div>
+      </div>`:`<p class="muted">Şu an listelenen mağaza yok.</p>`}
+      <div class="panel-card" style="display:grid;gap:12px;margin-top:20px"><b>Mağazada ürün sorgula</b>
         <select class="select" data-ch="st-prod" aria-label="Ürün seçin"><option value="">Ürün seçin…</option>${pub().map(p=>`<option value="${p.id}" ${UI.store.pid===p.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select>
-        ${sp? `<div class="tscroll"><table class="t"><thead><tr><th>Mağaza</th>${sp.variants.map(v=>`<th>${v.ml} ml</th>`).join("")}</tr></thead><tbody>${all.map(s=>`<tr><td>${esc(s.name)}</td>${sp.variants.map(v=>{const n=storeStock(sp,v.ml,s.id);return `<td><span class="dot ${n>2?'':n?'warn':'err'}" style="display:inline-block;margin-right:6px"></span>${n||"Yok"}</td>`;}).join("")}</tr>`).join("")}<tr><td class="muted">Online (depo)</td>${sp.variants.map(v=>`<td>${onlineStock(sp,v.ml)||"Yok"}</td>`).join("")}</tr></tbody></table></div>`:""}
+        ${sp? `<div class="tscroll"><table class="t"><thead><tr><th>Konum</th>${sp.variants.map(v=>`<th>${v.ml} ml</th>`).join("")}</tr></thead><tbody>${all.map(s=>`<tr><td>${esc(s.name)}</td>${sp.variants.map(v=>{const n=storeStock(sp,v.ml,s.id);return `<td><span class="dot ${n>2?'':n?'warn':'err'}" style="display:inline-block;margin-right:6px"></span>${n||"Yok"}</td>`;}).join("")}</tr>`).join("")}<tr><td class="muted">Online</td>${sp.variants.map(v=>`<td>${onlineStock(sp,v.ml)||"Yok"}</td>`).join("")}</tr></tbody></table></div>`:""}
       </div>
     </div>
-    <div><div class="mapbox">${mapSVG(list, sel&&sel.id)}</div>
-      ${sel?`<div class="panel-card" style="margin-top:16px;display:grid;gap:12px"><h3>${esc(sel.name)}</h3><div class="hours"><span class="muted">Hafta içi</span><span>${esc(sel.hours.weekday)}</span><span class="muted">Cumartesi</span><span>${esc(sel.hours.sat)}</span><span class="muted">Pazar</span><span>${esc(sel.hours.sun)}</span></div>
-        ${sel.hoursDemo?`<p class="tiny muted">Çalışma saatleri ve tam adres Bysmell tarafından teyit edilecektir.</p>`:""}
-        <div class="ico-row">${ic("phone")}<span>${esc(sel.phone)} ${sel.phoneNote?`<span class="tiny muted">— ${esc(sel.phoneNote)}</span>`:""}</span></div></div>`:""}
-    </div>
-  </div>`;
+    <div>${sel?`<div class="mapbox"><iframe title="${esc(sel.district)} haritası" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${mapq}&z=12&output=embed"></iframe></div><p class="tiny muted" style="margin-top:8px">Harita ilçe konumunu gösterir; mağazanın tam konumu teyit edilecektir.</p>`:""}</div>
+  </div>
+  <section class="sec tight white"><div class="wrap"><div class="sec-head"><h2>Mağaza deneyimi</h2></div>
+    <div class="svc"><div><h4>Mağazada keşfet</h4><p>Koleksiyonu tende deneyin; koku danışmanıyla imzanızı bulun.</p></div>
+    <div><h4>Mağazadan teslim al</h4><p>Online sipariş verin, ödeme adımında mağazayı seçin; teslim alma ücretsizdir.</p></div>
+    <div><h4>Stok bilgisi</h4><p>Ürün sayfasında ve yukarıdaki sorgu alanında mağaza stoklarını anlık görün.</p></div></div></div></section>`;
 });
-function todayHours(s){ const d=new Date().getDay(); return d===0?s.hours.sun:d===6?s.hours.sat:s.hours.weekday; }
-Object.assign(ACT, { "store-select": t=>{ UI.store.sel=t.dataset.id; if(curRoute().path==="/magazalar"){ const y=scrollY; route(); scrollTo(0,y);} } });
-Object.assign(CH, {
-  "st-city": t=>go("#/magazalar"+(t.value?"?sehir="+encodeURIComponent(t.value):"")),
-  "st-dist": t=>{ const r=curRoute(); go("#/magazalar?"+[r.q.sehir?"sehir="+encodeURIComponent(r.q.sehir):"", t.value?"ilce="+encodeURIComponent(t.value):""].filter(Boolean).join("&")); },
-  "st-prod": t=>{ UI.store.pid=t.value; const y=scrollY; route(); scrollTo(0,y); }
-});
-on(/^\/magaza\/([\w-]+)$/, (r,m)=>{
-  const s = DB.stores.find(x=>x.id===m[1]);
-  if(!s || (!s.active || s.isTest)) return notFound();
-  setMeta(s.name, `${s.name} — adres, çalışma saatleri, yol tarifi ve stok durumu.`);
-  setLD({"@context":"https://schema.org","@type":"Store","name":s.name,"address":s.address,"telephone":s.phone});
-  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><a href="#/magazalar">Mağazalar</a><span>/</span><span>${esc(s.name)}</span></div><div class="eyebrow">${esc(s.district)}, ${esc(s.city)}</div><h1>${esc(s.name)}</h1></div></section>
-  <div class="wrap" style="padding:50px 0 110px">
-    <div class="two" style="gap:50px"><div class="storeart" style="aspect-ratio:4/3">${sceneSVG("store")}</div>
-     <div style="display:grid;gap:16px;align-content:start">
-       <div class="ico-row">${ic("pin")}<span>${esc(s.address)}</span></div>
-       <div class="hours"><span class="muted">Hafta içi</span><span>${esc(s.hours.weekday)}</span><span class="muted">Cumartesi</span><span>${esc(s.hours.sat)}</span><span class="muted">Pazar</span><span>${esc(s.hours.sun)}</span></div>
-       ${s.hoursDemo?`<p class="tiny muted">Saat ve adres bilgileri demo amaçlıdır; Bysmell tarafından teyit edilecektir.</p>`:""}
-       <div class="ico-row">${ic("phone")}<span>${esc(s.phone)}${s.phoneNote?` <span class="tiny muted">— ${esc(s.phoneNote)}</span>`:""}</span></div>
-       <div style="display:flex;gap:10px;flex-wrap:wrap">${s.maps?`<a class="btn" href="${esc(s.maps)}" target="_blank" rel="noopener">Yol tarifi al ${ic("ext")}</a>`:""}<a class="btn ghost" href="#/parfumler?stock=magaza">Mağazadaki ürünler</a></div>
-       <div class="notice">${ic("store")}<span>Online sipariş verip bu mağazadan <b>ücretsiz teslim alabilirsiniz</b>. Ödeme adımında “Mağazadan teslim alma”yı seçin.</span></div>
-     </div></div>
-    <h2 style="margin:70px 0 24px">Mağaza stok durumu <span class="tiny muted" style="font-family:var(--sans)">(demo)</span></h2>
-    <div class="tscroll"><table class="t"><thead><tr><th>Ürün</th><th>Aile</th>${["30","50","100"].map(v=>`<th>${v} ml</th>`).join("")}</tr></thead><tbody>
-    ${pub().map(p=>`<tr><td><a href="#/urun/${p.slug}">${esc(p.name)}</a></td><td class="muted">${famLabel(p.family)}</td>${[30,50,100].map(ml=>{const v=p.variants.find(x=>x.ml===ml);if(!v)return `<td class="muted">—</td>`;const n=storeStock(p,ml,s.id);return `<td><span class="dot ${n>2?'':n?'warn':'err'}" style="display:inline-block;margin-right:6px"></span>${n}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>
-  </div>`;
-});
+Object.assign(ACT, { "store-select": t=>{ UI.store.sel=t.dataset.id; const y=scrollY; route(); scrollTo(0,y); } });
+Object.assign(CH, { "st-prod": t=>{ UI.store.pid=t.value; const y=scrollY; route(); scrollTo(0,y); } });
+on(/^\/magaza\/([\w-]+)$/, (r,m)=>{ const s = DB.stores.find(x=>x.id===m[1]); if(!s || !s.active || s.isTest) return notFound(); UI.store.sel=s.id; later(()=>go("#/magazalar")); return ""; });
 
 /* ---------------- HAKKIMIZDA ---------------- */
 on(/^\/hakkimizda$/, ()=>{
   setMeta("Hakkımızda","Bysmell perakende deneyimi konsepti.");
   const c = DB.content;
-  return `<section class="edit cream"><div class="img">${sceneSVG("story")}</div><div class="txt"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Hakkımızda</span></div><div class="eyebrow">Hakkımızda</div><h1 style="font-size:clamp(44px,5vw,72px)">${esc(c.storyTitle)}</h1><p class="lead">${esc(c.storyText)}</p></div></section>
+  return `<section class="edit"><div class="img"><div class="fill">${scene("editorial-koku-kesfi","Parfüm deneyimi — temsili editoryal görsel",{sizes:"(max-width:1023px) 100vw, 55vw"})}</div></div><div class="txt"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Hakkımızda</span></div><h1 style="font-size:clamp(40px,4.4vw,64px)">${esc(c.storyTitle)}</h1><p class="lead">${esc(c.storyText)}</p></div></section>
   <section class="sec"><div class="wrap three">
-    <div class="panel-card"><div class="eyebrow gold">Perakende</div><h3 style="margin:10px 0">İlk mağaza: Esenyurt</h3><p class="small muted">Bysmell'in son kullanıcıya yönelik ilk perakende mağazası İstanbul Esenyurt'tadır. Bu dijital deneyim, mağazayla online alışverişi tek bir akışta birleştirmek için tasarlandı.</p></div>
-    <div class="panel-card"><div class="eyebrow gold">Büyüme</div><h3 style="margin:10px 0">Ölçeklenebilir ağ</h3><p class="small muted">Firma, 2027 sonuna kadar 10 yeni mağaza açmayı hedeflediğini açıklamıştır. Platform; mağaza ekleme, mağaza bazlı stok ve mağazadan teslim akışlarıyla bu büyümeye hazırdır.</p></div>
-    <div class="panel-card"><div class="eyebrow gold">Kurumsal</div><h3 style="margin:10px 0">Kurumsal bilgi</h3><p class="small muted">Üretim, kalite ve şirket geçmişine ilişkin bilgiler bu demoda yer almaz; Bysmell'in onayladığı içeriklerle doldurulacaktır.</p><a class="link" style="margin-top:12px" href="https://bysmell.com.tr/" target="_blank" rel="noopener">Kurumsal site ${ic("ext")}</a></div>
+    <div style="border-top:1px solid var(--esp);padding-top:20px;display:grid;gap:10px"><div class="eyebrow gold">Perakende</div><h3>İlk mağaza: Esenyurt</h3><p class="small muted">Bysmell'in son kullanıcıya yönelik ilk perakende mağazası İstanbul Esenyurt'tadır. Bu dijital deneyim, mağazayla online alışverişi tek akışta birleştirmek için tasarlandı.</p></div>
+    <div style="border-top:1px solid var(--esp);padding-top:20px;display:grid;gap:10px"><div class="eyebrow gold">Büyüme</div><h3>Ölçeklenebilir ağ</h3><p class="small muted">Firma, 2027 sonuna kadar 10 yeni mağaza açmayı hedeflediğini açıklamıştır. Platform; mağaza ekleme, mağaza bazlı stok ve mağazadan teslim akışlarıyla bu büyümeye hazırdır.</p></div>
+    <div style="border-top:1px solid var(--esp);padding-top:20px;display:grid;gap:10px"><div class="eyebrow gold">Kurumsal</div><h3>Kurumsal bilgi</h3><p class="small muted">Üretim, kalite ve şirket geçmişine ilişkin içerikler Bysmell'in onaylayacağı metinlerle doldurulacaktır.</p><a class="link" href="https://bysmell.com.tr/" target="_blank" rel="noopener">Kurumsal site ${ic("ext")}</a></div>
   </div></section>`;
 });
 
