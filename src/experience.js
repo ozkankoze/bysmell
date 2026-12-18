@@ -34,58 +34,66 @@ const XP = (()=>{
   function soft(r, a){
     const c=document.createElement("canvas"); c.width=c.height=r*2; const g=c.getContext("2d");
     const gr=g.createRadialGradient(r,r,0,r,r,r);
-    gr.addColorStop(0,`rgba(255,244,228,${a})`); gr.addColorStop(.35,`rgba(255,238,214,${a*.55})`); gr.addColorStop(.7,`rgba(250,228,200,${a*.16})`); gr.addColorStop(1,"rgba(250,228,200,0)");
+    gr.addColorStop(0,`rgba(240,232,222,${a})`); gr.addColorStop(.4,`rgba(236,226,212,${a*.5})`); gr.addColorStop(.75,`rgba(230,218,202,${a*.14})`); gr.addColorStop(1,"rgba(230,218,202,0)");
     g.fillStyle=gr; g.fillRect(0,0,r*2,r*2); return c;
   }
+  // Aerosol modeli: parçacıklar tam olarak atomizer deliğinden doğar; yarıçap kat edilen mesafeyle büyür,
+  // opaklık mesafe ve yaşla üstel olarak düşer (koni şeklinde genişleyen, giderek şeffaflaşan ince sis).
   function Mist(canvas){
     const ctx = canvas.getContext("2d");
     const dpr = Math.min(window.devicePixelRatio||1, lowPower?1:1.5);
-    const puff = soft(64, .9), drop = soft(8, .9);
-    let W=0,H=0, P=[], raf=0, last=0, cfg={minX:0, light:{x:0,y:0}};
+    const puff = soft(64, .85), drop = soft(6, .7);
+    let W=0,H=0, P=[], raf=0, last=0, cfg={minX:0, light:{x:0,y:0}, L:260};
     function resize(){ const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
+    let emitting=0;
     function burst(o){
-      cfg = o; const t0=performance.now(); const mob = W<768;
-      const nPuff = lowPower? 260 : (mob? 420 : 900), nDrop = lowPower? 120 : (mob? 220 : 520);
+      const mob = W<768, k = o.scale||1;
+      cfg = {...o, L:(mob?150:240)*k};
+      const t0=performance.now();
+      const nPuff = lowPower? 220 : (mob? 360 : 700), nDrop = lowPower? 60 : (mob? 110 : 200);
       let ePuff=0, eDrop=0;
       const emit = now=>{
-        const k = clamp((now-t0)/o.duration,0,1);
-        const press = Math.sin(Math.PI*Math.min(1,k*1.15));            // basınç eğrisi: hızlı yükselir, söner
-        const wp = Math.floor(nPuff*k)-ePuff, wd = Math.floor(nDrop*k)-eDrop; ePuff+=wp; eDrop+=wd;
+        const q = clamp((now-t0)/o.duration,0,1);
+        const press = Math.sin(Math.PI*Math.min(1,q*1.1));            // basınç: hızla yükselir, söner
+        const wp = Math.floor(nPuff*q)-ePuff, wd = Math.floor(nDrop*q)-eDrop; ePuff+=wp; eDrop+=wd;
         for(let i=0;i<wp+wd;i++){
           const isDrop = i>=wp;
-          const cone = (isDrop?.10:.16)*(0.6+Math.random()*.8);
-          const a = o.dir + (Math.random()-.5)*2*cone;
-          const sp = (isDrop? 1100:900)*(0.55+Math.random()*.6)*(0.45+press*.75)*(mob?.7:1);
-          P.push({x:o.x+(Math.random()-.5)*2, y:o.y+(Math.random()-.5)*2, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
-            r: isDrop? (.7+Math.random()*1.1) : (3+Math.random()*7), g: isDrop? 0 : (2.2+Math.random()*3),
-            a: isDrop? (.13+Math.random()*.12) : (.085+Math.random()*.1), life:0, max: isDrop? (.8+Math.random()*.9) : (1.9+Math.random()*1.8),
+          const half = isDrop? .07 : .13;                                // koni yarı açısı (~7° / ~13°)
+          const a = o.dir + (Math.random()+Math.random()-1)*half;        // merkeze yoğun dağılım
+          const sp = (isDrop? 950:820)*(0.6+Math.random()*.55)*(0.35+press*.8)*(mob?.72:1)*k;
+          const f0=Math.random()*.018;                                       // kare içinde doğum anı: delikle sis arasında boşluk kalmaz
+          P.push({ox:o.x, oy:o.y, x:o.x+Math.cos(a)*sp*f0, y:o.y+Math.sin(a)*sp*f0, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+            r0: isDrop? (.35+Math.random()*.45) : (.8+Math.random()*1.2), kg: isDrop? .004 : (.14+Math.random()*.12),
+            a: isDrop? (.05+Math.random()*.05) : (.042+Math.random()*.05), life:0, max: isDrop? (.5+Math.random()*.5) : (1.5+Math.random()*1.4),
             s: Math.random()*6.28, d:isDrop});
         }
-        if(k<1) requestAnimationFrame(emit); else emitting--;
+        if(q<1) requestAnimationFrame(emit); else emitting--;
         if(!raf){ last=performance.now(); raf=requestAnimationFrame(tick); }
       };
       emitting++; requestAnimationFrame(emit);
     }
-    let emitting=0;
     function tick(now){
       const dt=Math.min(.04,(now-last)/1000); last=now;
       ctx.clearRect(0,0,W,H);
       ctx.save(); ctx.beginPath(); ctx.rect(cfg.minX,0,W-cfg.minX,H); ctx.clip();
       ctx.globalCompositeOperation="screen";
-      const L=cfg.light, R2=Math.pow(Math.max(W,H)*.38,2), fadeW=80;
+      const Lt=cfg.light, R2=Math.pow(Math.max(W,H)*.35,2), fadeW=80, Ld=cfg.L;
       for(let i=P.length-1;i>=0;i--){
         const p=P[i]; p.life+=dt; const t=p.life/p.max;
         if(t>=1){ P.splice(i,1); continue; }
-        const drag=Math.exp(-(p.d?2.6:3.4)*dt); p.vx*=drag; p.vy*=drag;
-        p.vy += (p.d? 30 : -10)*dt;                                     // damlacıklar hafifçe düşer, sis hafifçe yükselir
-        p.vx += Math.cos(p.s+p.life*1.3)*16*dt; p.vy += Math.sin(p.s*1.7+p.life*1.1)*12*dt;
+        const drag=Math.exp(-(p.d?3.0:3.6)*dt); p.vx*=drag; p.vy*=drag;
+        p.vy += (p.d? 40 : -6)*dt;                                        // damlacık hafifçe düşer, sis çok hafif yükselir
+        const sl = Math.hypot(p.vx,p.vy);                                  // yavaşladıkça hava türbülansı baskınlaşır
+        const turb = sl<160 ? 14 : 4;
+        p.vx += Math.cos(p.s+p.life*1.2)*turb*dt; p.vy += Math.sin(p.s*1.7+p.life)*turb*dt;
         p.x+=p.vx*dt; p.y+=p.vy*dt;
-        const grow = p.d? 1 : (1+p.g*t);                                // sis genişler
-        const rad = p.r*grow;
-        const dx=p.x-L.x, dy=p.y-L.y, back=.35+.65*Math.exp(-(dx*dx+dy*dy)/R2); // arkadan aydınlatma
-        const life = t<.06? t/.06 : Math.pow(1-(t-.06)/.94,1.4);
-        const edge = clamp((p.x-cfg.minX)/fadeW,0,1);                   // metin sütununa yaklaşınca söner
-        ctx.globalAlpha = clamp(p.a*life*back*edge/(p.d?1:Math.sqrt(grow)),0,1);
+        const dist = Math.hypot(p.x-p.ox, p.y-p.oy);
+        const rad = p.r0 + dist*p.kg + (p.d?0:p.life*6);                  // mesafeyle genişleme + difüzyon
+        const dx=p.x-Lt.x, dy=p.y-Lt.y, back=.45+.55*Math.exp(-(dx*dx+dy*dy)/R2);
+        const lifeF = Math.pow(1-t,1.3);                                    // delikte anında görünür, yaşla söner
+        const distF = Math.exp(-dist/Ld);                                  // uzaklaştıkça şeffaflaşır
+        const edge = clamp((p.x-cfg.minX)/fadeW,0,1);
+        ctx.globalAlpha = clamp(p.a*lifeF*distF*back*edge*(p.d?1:Math.min(3, 4/Math.sqrt(rad))),0,.5);
         const sz = rad*2.4; ctx.drawImage(p.d?drop:puff, p.x-sz/2, p.y-sz/2, sz, sz);
       }
       ctx.restore(); ctx.globalAlpha=1;
@@ -189,7 +197,8 @@ const XP = (()=>{
         T(1950, ()=>{
           root.classList.add("press");
           const n = nozzle("press"), dir = innerWidth<768? -0.2 : -0.13;
-          mist.burst({x:n.x, y:n.y, dir, duration:560, minX:minXFor(n.x), light:{x:n.x+140, y:n.y-70}});
+          const sc = clamp(lPress.getBoundingClientRect().width/140, .7, 1.4);
+          mist.burst({x:n.x, y:n.y, dir, duration:600, scale:sc, minX:minXFor(n.x), light:{x:n.x+140, y:n.y-70}});
           if(vid && vid.readyState>=2){ vid.currentTime=0; vid.play().catch(()=>{}); }
           root.classList.add("puff"); T(700, ()=>root.classList.remove("puff"));
         });

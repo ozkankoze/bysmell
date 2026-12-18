@@ -264,10 +264,7 @@ on(/^\/urun\/([\w-]+)$/, (r,m)=>{
   return `
   <div class="wrap"><div class="crumbs" style="margin:22px 0 14px"><a href="#/">Ana sayfa</a><span>/</span><a href="#/parfumler">Parfümler</a><span>/</span><a href="#/koku-ailesi/${p.family}">${famLabel(p.family)}</a><span>/</span><span>${esc(p.name)}</span></div></div>
   <div class="wrap pdp">
-    <div class="gal">
-      <div class="main" id="gmain" data-act="zoom" role="button" tabindex="0" aria-label="Görseli yakınlaştır"><div class="zi" id="gzi">${productPhoto(p,{big:true,eager:true,sizes:"(max-width:767px) 100vw, 55vw"})}</div><span class="hint">${ic("zoom")} Yakınlaştır</span></div>
-      <p class="gnote">Temsili konsept ürün fotoğrafı — gerçek Bysmell ürünü değildir.</p>
-    </div>
+    ${pdpGallery(p)}
     <div class="pinfo">
       <div class="sub">${famLabel(p.family)} · ${GENDERS[p.gender]} · ${CONC[p.conc]}</div>
       <h1>${esc(p.name)}</h1>
@@ -277,7 +274,8 @@ on(/^\/urun\/([\w-]+)$/, (r,m)=>{
       <div class="buy"><div class="qty"><button data-act="pqty" data-d="-1" aria-label="Azalt">${ic("minus")}</button><span id="pqty" aria-live="polite">${UI.pdp.qty}</span><button data-act="pqty" data-d="1" aria-label="Artır">${ic("plus")}</button></div>
         <button class="btn" data-act="padd" ${canBuy?"":"disabled"}>${st.ok?"Sepete ekle":st.store?"Mağazadan teslim için ekle":"Tükendi"}</button>
         <button class="icon-btn favbtn" data-act="fav" data-id="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="Favorilere ekle">${ic("heart")}</button></div>
-      <div class="stockline"><span class="dot ${st.cls}"></span><span>${st.txt}</span>${st.ok?`<span class="muted">· 1–3 iş günü içinde kargoda</span>`:""}</div>
+      <div class="pcmp">${cmpBtn(p,"inline")}</div>
+      <div class="stockline"><span class="dot ${st.cls}"></span><span>${st.txt}</span>${st.ok?`<span class="muted">· temsili stok, teslim taahhüdü yoktur</span>`:""}</div>
       <div class="opt-box">
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b>Mağazadan ücretsiz teslim al</b><button class="link" data-act="store-stock" data-id="${p.id}">Stokları gör</button></div>
         ${stores.map(s=>{const n=storeStock(p,v.ml,s.id);return `<div class="stockline small"><span class="dot ${n>2?'':n>0?'warn':'err'}"></span>${esc(s.name)} — ${n>0?`${v.ml} ml stokta (${n})`:`${v.ml} ml şu an yok`}</div>`;}).join("")}
@@ -571,7 +569,7 @@ on(/^\/sepet$/, ()=>{
           <label class="chk"><input type="checkbox" data-ch="giftwrap" ${DB.cart.giftWrap?"checked":""}> Hediye paketi (+${fmtTL(GIFT_WRAP)})</label>
           <div class="field"><label for="cnote">Hediye notu</label><textarea id="cnote" data-in="cnote" maxlength="240" placeholder="Paketin içine eklenecek kısa not">${esc(DB.cart.giftNote)}</textarea></div></div>
         <div class="panel-card" style="display:grid;gap:12px"><div class="eyebrow">Kargo hesaplama (simülasyon)</div>
-          <div class="choice">${[["address","Adrese teslimat",`${t.toFree>0?fmtTL(SHIP_FEE):"Ücretsiz"} · ${city==="İstanbul"?"1–2":"2–4"} iş günü`],["pickup","Mağazadan teslim alma","Ücretsiz · Esenyurt mağazası"]].map(([k,l,d])=>`<label class="copt ${mode===k?'on':''}"><input type="radio" name="cship" value="${k}" data-ch="cship" ${mode===k?"checked":""}><span class="t"><b>${l}</b><span>${d}</span></span></label>`).join("")}</div>
+          <div class="choice">${[["address","Adrese teslimat",`${t.toFree>0?fmtTL(SHIP_FEE):"Ücretsiz"} · örnek süre ${city==="İstanbul"?"1–2":"2–4"} iş günü (temsili)`],["pickup","Mağazadan teslim alma","Ücretsiz · Esenyurt mağazası"]].map(([k,l,d])=>`<label class="copt ${mode===k?'on':''}"><input type="radio" name="cship" value="${k}" data-ch="cship" ${mode===k?"checked":""}><span class="t"><b>${l}</b><span>${d}</span></span></label>`).join("")}</div>
           ${mode==="address"?`<select class="select" data-ch="ccity" aria-label="Şehir">${["İstanbul","Ankara","İzmir","Bursa","Antalya","Diğer"].map(c=>`<option ${c===city?"selected":""}>${c}</option>`).join("")}</select>`:""}</div>
       </div>
     </div>
@@ -638,7 +636,7 @@ on(/^\/odeme$/, ()=>{
     const missing = av.filter(x=>x.n<x.i.qty);
     body = `<h2 style="font-size:36px;margin-bottom:24px">Teslimat yöntemi</h2>
     ${physical?`<div class="choice">
-      <label class="copt ${d.method==="address"?'on':''}"><input type="radio" name="m" value="address" data-ch="co-m" ${d.method==="address"?"checked":""}><span class="t"><b>Adrese teslimat</b><span>${(t.prodSub-t.disc)>=FREE_SHIP?"Ücretsiz":fmtTL(SHIP_FEE)} · ${d.city==="İstanbul"?"1–2":"2–4"} iş günü · Kargo firması demo</span></span>${ic("truck","")}</label>
+      <label class="copt ${d.method==="address"?'on':''}"><input type="radio" name="m" value="address" data-ch="co-m" ${d.method==="address"?"checked":""}><span class="t"><b>Adrese teslimat</b><span>${(t.prodSub-t.disc)>=FREE_SHIP?"Ücretsiz":fmtTL(SHIP_FEE)} · örnek süre ${d.city==="İstanbul"?"1–2":"2–4"} iş günü (temsili, taahhüt değildir)</span></span>${ic("truck","")}</label>
       <label class="copt ${d.method==="pickup"?'on':''}"><input type="radio" name="m" value="pickup" data-ch="co-m" ${d.method==="pickup"?"checked":""}><span class="t"><b>Mağazadan teslim alma</b><span>Ücretsiz · Hazır olduğunda SMS ile bilgilendirme (demo)</span></span>${ic("store","")}</label></div>
       ${d.method==="pickup"?`<div style="margin-top:18px;display:grid;gap:12px"><div class="field"><label for="co-store">Mağaza</label><select id="co-store" data-ch="co-store">${ss.map(x=>`<option value="${x.id}" ${x.id===d.storeId?"selected":""}>${esc(x.name)} — ${esc(x.district)}</option>`).join("")}</select></div>
         ${missing.length?`<div class="notice">${ic("info")}<span>${missing.map(x=>esc(x.p.name)+" "+x.i.ml+" ml").join(", ")} bu mağazada yeterli stokta değil; merkez depodan mağazaya transfer edilir (2–3 iş günü, demo).</span></div>`:`<div class="notice" style="background:#ECF2EA;border-color:#C9D4C4;color:var(--ok)">${ic("check")}<span>Tüm ürünler seçili mağazada stokta. Siparişiniz aynı gün hazırlanır (demo).</span></div>`}</div>`:""}`
@@ -819,7 +817,7 @@ const PAGES = {
   "kvkk":["KVKK Aydınlatma Metni (Taslak)",`<p><b>Taslak metin — hukuki onay gerektirir.</b> Canlı sürümde veri sorumlusunun kimliği, işleme amaçları, aktarım, toplama yöntemi ve hukuki sebepler ile ilgili kişinin hakları bu sayfada yer alacaktır.</p><p>Bu demo kişisel veri toplamaz; form alanlarına girilen bilgiler sunucuya gönderilmez, yalnızca tarayıcıda tutulur.</p>`],
   "mesafeli-satis":["Mesafeli Satış Sözleşmesi (Taslak)",`<p><b>Taslak metin — hukuki onay gerektirir.</b> Canlı sürümde 6502 sayılı Kanun ve Mesafeli Sözleşmeler Yönetmeliği kapsamında taraflar, ürün bilgileri, ödeme, teslimat ve cayma hakkı maddeleri yer alacaktır.</p>`],
   "cerez":["Çerez Politikası (Taslak)",`<p>Bu demo yalnızca sepet, favori ve demo panel verileri için tarayıcının yerel depolamasını kullanır; izleme veya reklam çerezi kullanmaz.</p>`],
-  "teslimat-iade":["Teslimat ve İade",`<p><b>Demo koşullar.</b> ${fmtTL(FREE_SHIP)} ve üzeri siparişlerde ücretsiz kargo; altında ${fmtTL(SHIP_FEE)}. İstanbul içi 1–2, diğer iller 2–4 iş günü. Mağazadan teslim alma ücretsizdir.</p><p>Hijyen nedeniyle ambalajı açılmış parfümlerde iade koşulları canlı sürümde Bysmell'in politikasına göre belirlenecektir.</p>`],
+  "teslimat-iade":["Teslimat ve İade",`<p><b>Demo koşullar.</b> ${fmtTL(FREE_SHIP)} ve üzeri siparişlerde ücretsiz kargo; altında ${fmtTL(SHIP_FEE)}. Örnek teslim süreleri (İstanbul içi 1–2, diğer iller 2–4 iş günü) temsilidir; bu demo gerçek bir gönderim veya teslim taahhüdü vermez. Mağazadan teslim alma ücretsizdir.</p><p>Hijyen nedeniyle ambalajı açılmış parfümlerde iade koşulları canlı sürümde Bysmell'in politikasına göre belirlenecektir.</p>`],
   "sss":["Sıkça Sorulanlar",`<p><b>Kokunu Bul nasıl çalışır?</b> Cevaplarınız, ürünlerin koku ailesi, nota, temsili profil, kullanım ortamı, yoğunluk ve fiyat verileriyle puanlanır; en yüksek puanlı 3 ürün gerekçeleriyle gösterilir.</p><p><b>Mağazadan teslim alabilir miyim?</b> Evet; ödeme adımında mağaza seçerek ücretsiz teslim alabilirsiniz (demo).</p><p><b>Hediye paketi var mı?</b> Ürün sayfasında, sepette veya hediye sayfasında ekleyebilirsiniz.</p>`],
   "iletisim":["İletişim",`<p>Kurumsal iletişim bilgileri <a class="link" style="font-size:12px" href="https://bysmell.com.tr/" target="_blank" rel="noopener">bysmell.com.tr</a> üzerinde yayımlanmaktadır: info@bysmell.com.tr · +90 501 619 60 80.</p><p>Bu demo üzerinden mesaj gönderilmez.</p>`]
 };

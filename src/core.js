@@ -197,6 +197,9 @@ function route(){
 }
 function afterRender(r){
   try{ XP.init(); }catch(e){ console.warn("Deneyim katmanı başlatılamadı", e); }
+  if($("#kbox")) kboxSync(true);
+  if($("#at-stage")) atLayout();
+  cmpSync();
   $$(".hdr-nav a").forEach(a=>a.classList.toggle("on", r.path.startsWith(a.getAttribute("href").slice(1)) && a.getAttribute("href")!=="#/"));
   $$(".bnav [data-nav]").forEach(a=>a.classList.toggle("on", a.dataset.nav===(r.path==="/"?"home":r.parts[0])));
   observeReveal();
@@ -361,6 +364,7 @@ function pcard(p, opt){
    ${!st.ok?`<div class="flags"><span class="tag">${st.store?"Mağazada mevcut":"Tükendi"}</span></div>`:""}
    <button class="icon-btn fav" data-act="fav" data-id="${p.id}" aria-pressed="${isFav(p.id)}" aria-label="${esc(p.name)} favorilere ekle">${ic("heart")}</button>
    ${st.ok?`<div class="quick"><button class="btn sm" data-act="add" data-id="${p.id}" data-ml="${v0.ml}">Sepete ekle · ${v0.ml} ml</button></div><button class="qplus" data-act="add" data-id="${p.id}" data-ml="${v0.ml}" aria-label="${esc(p.name)} ${v0.ml} ml sepete ekle">${ic("plus")}</button>`:""}
+   ${cmpBtn(p,"oncard")}
    </div>
    <div class="info"><div class="row1"><h3><a href="#/urun/${p.slug}">${esc(p.name)}</a></h3><span class="price">${p.variants.length>1?`${fmtTL(minPrice(p))}’den`:fmtTL(minPrice(p))}</span></div>
      <span class="fam">${famLabel(p.family)} · ${esc(volLabel(p))}</span></div>
@@ -409,7 +413,8 @@ function bindGlobal(){
   // Diğer sekmelerle senkron: yalnızca aynı sürümdeki ve gerçekten farklı veriye tepki ver.
   // (Eski sürümde açık kalmış bir sekme farklı sürümle yazarsa yok sayılır; böylece sekmeler
   //  arası sonsuz "sıfırla-kaydet" döngüsü ve sürekli yeniden çizim oluşmaz.)
-  window.addEventListener("storage", e=>{
+  window.addEventListener("resize", ()=>{ if(typeof atLayout==="function") atLayout(); });
+window.addEventListener("storage", e=>{
     if(e.key!==LS_KEY || !e.newValue) return;
     let d; try{ d = JSON.parse(e.newValue); }catch(err){ return; }
     if(!d || d.v!==SEED_VERSION) return;
