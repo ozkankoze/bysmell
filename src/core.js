@@ -393,5 +393,15 @@ function bindGlobal(){
   });
   window.addEventListener("hashchange", route);
   window.addEventListener("scroll", ()=>{ const h=$("#hdr"); h&&h.classList.toggle("scrolled", scrollY>10); }, {passive:true});
-  window.addEventListener("storage", e=>{ if(e.key===LS_KEY){ loadDB(); updateBadges(); route(); } });
+  // Diğer sekmelerle senkron: yalnızca aynı sürümdeki ve gerçekten farklı veriye tepki ver.
+  // (Eski sürümde açık kalmış bir sekme farklı sürümle yazarsa yok sayılır; böylece sekmeler
+  //  arası sonsuz "sıfırla-kaydet" döngüsü ve sürekli yeniden çizim oluşmaz.)
+  window.addEventListener("storage", e=>{
+    if(e.key!==LS_KEY || !e.newValue) return;
+    let d; try{ d = JSON.parse(e.newValue); }catch(err){ return; }
+    if(!d || d.v!==SEED_VERSION) return;
+    if(e.newValue === JSON.stringify(DB)) return;
+    DB = d; updateBadges();
+    clearTimeout(window.__syncT); window.__syncT = setTimeout(()=>{ if(!document.querySelector(".xhero.spraying")) route(); }, 120);
+  });
 }
