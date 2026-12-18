@@ -47,29 +47,38 @@ on(/^\/$/, ()=>{
   const banner = (c.banners||[]).find(b=>b.active);
   const cats = [["kadin","Kadın","#/kategori/kadin"],["erkek","Erkek","#/kategori/erkek"],["unisex","Unisex","#/kategori/unisex"],["hediye","Hediye","#/hediye"]];
   return `
-  <section class="xhero" id="xhero" aria-label="Kampanya ve koku deneyimi">
-    <div class="xbg" aria-hidden="true"><img src="${IMG_DIR}hero-desktop.webp" width="1672" height="941" alt="" decoding="async" fetchpriority="high"></div>
-    <div class="xbeam" aria-hidden="true"></div><div class="xfloor" aria-hidden="true"></div>
+  <section class="xhero" id="xhero" aria-label="Bysmell — The Art of Scent">
+    <div class="xcam" aria-hidden="true"><picture><source media="(max-width:767px)" srcset="${IMG_DIR}hero-mobile.webp" width="1122" height="1402"><img src="${IMG_DIR}hero-desktop.webp" width="1672" height="941" alt="" fetchpriority="high" loading="eager" decoding="async"></picture>${heroLayersOK()?`
+      <div class="xlayers"><picture class="xplate"><source media="(max-width:767px)" srcset="${IMG_DIR}hero-plate-mobile.webp"><img src="${IMG_DIR}hero-plate-desktop.webp" alt="" decoding="async"></picture>
+        <picture class="xl xl-open"><source media="(max-width:767px)" srcset="${IMG_DIR}spray-top-open.webp"><img src="${IMG_DIR}spray-top-open.webp" alt="" decoding="async"></picture>
+        <picture class="xl xl-press"><source media="(max-width:767px)" srcset="${IMG_DIR}spray-top-pressed.webp"><img src="${IMG_DIR}spray-top-pressed.webp" alt="" decoding="async"></picture>
+        <picture class="xl xl-cap"><source media="(max-width:767px)" srcset="${IMG_DIR}hero-cap-mobile.webp"><img src="${IMG_DIR}hero-cap-desktop.webp" alt="" decoding="async"></picture></div>`:""}</div>
+    <div class="xlight" aria-hidden="true"></div>
+    ${hasImg("spray-mist")?`<video class="xvid" src="${IMG_DIR}spray-mist.mp4" muted playsinline preload="auto" aria-hidden="true"></video>`:""}
     <canvas class="xmist" aria-hidden="true"></canvas>
+    <div class="xhit" data-spray-hit role="button" tabindex="0" aria-label="Şişeye dokunarak görsel püskürtme simülasyonunu başlatın"></div>
     <div class="wrap xgrid">
       <div class="xcopy">
-        <div class="eyebrow">${esc(c.heroEyebrow)}</div>
-        <h1>${esc(c.heroTitle)}</h1>
+        <div class="eyebrow">Bysmell — The Art of Scent</div>
+        <h1>Kokunun <em>görünmeyen</em> dünyası.</h1>
         <p>${esc(c.heroText)}</p>
-        <div class="ctas"><a class="btn light" href="#/parfumler">Parfümleri Keşfet</a><a class="btn line-light" href="#/koku-bulucu">Kokunu Bul</a></div>
-      </div>
-      <div class="xstage" role="button" tabindex="0" aria-label="Şişeye dokunarak görsel sıkma simülasyonunu başlatın">
-        <div class="xbwrap">${XP.bottleHTML()}<div class="xrefl" aria-hidden="true">${XP.bottleHTML("lazy")}</div><div class="xshadow" aria-hidden="true"></div></div>
-      </div>
-      <div class="xctl">
-        <button class="xspray" id="x-spray" type="button" aria-pressed="false"><i class="ring">${ic("drop")}</i><span>Kokuyu Deneyimle</span></button>
-        <p class="xhint">Görsel bir koku simülasyonudur · şişeye de dokunabilirsiniz.</p>
-        <div class="xnotes">${[["Amber","koku-oryantal","62% 62%"],["Vanilya","koku-oryantal","34% 30%"],["Sandal ağacı","koku-odunsu","40% 50%"]].map(([n,f,pos])=>`<div class="xnote"><span class="im">${imgTag(f, n+" notası — temsili görsel", {sizes:"52px"}).replace("<img ",`<img style="transform:scale(2.2);transform-origin:${pos}" `)}</span><span><b>${n}</b><small>Alt nota</small></span></div>`).join("")}</div>
-        <a class="btn gold xcta" href="#/urun/ambre-lumiere" tabindex="-1">Parfümü Keşfet ${ic("arrow")}</a>
+        <div class="xacts">
+          <button class="xspray" data-spray type="button" aria-pressed="false"><i class="ring">${ic("drop")}</i><span>Kokuyu Deneyimle</span></button>
+          <a class="xlink" href="#/parfumler">Koleksiyonu Keşfet ${ic("arrow")}</a>
+        </div>
+        <div class="xreveal xr-desk" aria-live="polite">
+          <div class="xnotes">${heroNotes()}</div>
+          <a class="btn gold xcta" href="#/urun/ambre-lumiere" tabindex="-1">Parfümü keşfet ${ic("arrow")}</a>
+        </div>
         <span id="x-status" class="sr" aria-live="polite"></span>
       </div>
     </div>
-    <span class="cap">Ambre Lumière · temsili konsept görsel</span>
+    <div class="wrap xr-mobwrap">        <div class="xreveal xr-mob">
+          <div class="xnotes">${heroNotes()}</div>
+          <a class="btn gold xcta" href="#/urun/ambre-lumiere" tabindex="-1">Parfümü keşfet ${ic("arrow")}</a>
+        </div>
+</div>
+    <span class="cap">Ambre Lumière · temsili konsept görsel · görsel koku simülasyonu</span>
   </section>
 
   <section class="sec tight">
@@ -89,21 +98,7 @@ on(/^\/$/, ()=>{
   ${anatomyHTML()}
   ${worldsHTML()}
 
-  ${sig?`<section class="signature"><div class="wrap inner">
-    <div><div class="eyebrow">Özel koleksiyon</div><h2>${esc(banner?banner.title:sig.name)}</h2><p>${esc(banner?banner.text:sig.desc)}</p><a class="btn" href="${esc(banner?banner.link:"#/koleksiyon/"+sig.id)}">Koleksiyonu incele</a></div>
-    <div class="row">${sigItems.map(p=>`<a href="#/urun/${p.slug}"><div class="im">${productPhoto(p,{sizes:"(max-width:767px) 72vw, 22vw"})}</div><span><b>${esc(p.name)}</b>${fmtTL(minPrice(p))}’den</span></a>`).join("")}</div>
-  </div></section>`:""}
-
-  <section class="edit">
-    <div class="img"><div class="fill">${scene("editorial-koku-kesfi","Parfüm deneyimi — temsili editoryal görsel",{sizes:"(max-width:1023px) 100vw, 55vw"})}</div></div>
-    <div class="txt">
-      <div class="eyebrow gold">Marka hikâyesi</div>
-      <h2>${esc(c.storyTitle)}</h2>
-      <p class="lead">${esc(c.storyText)}</p>
-      <blockquote>Bir parfüm, siz konuşmadan önce sizi anlatır.</blockquote>
-      <div><a class="link" href="#/hakkimizda">Hakkımızda ${ic("arrow")}</a></div>
-    </div>
-  </section>
+  ${studioHTML()}
 
   <section class="storex" aria-label="Mağaza deneyimi">
     <div class="img"><div class="fill">${scene("editorial-magaza","Hayali butik tasarım konsepti — gerçek mağaza fotoğrafı değildir",{sizes:"(max-width:1023px) 100vw, 58vw"})}</div><span class="cap-img">Konsept butik görseli · gerçek mağaza değildir</span></div>
@@ -302,7 +297,7 @@ on(/^\/urun\/([\w-]+)$/, (r,m)=>{
       <div class="xp-tiers" role="tablist" aria-label="Koku piramidi katmanları">${tiers.map(([k,t,d],i)=>`<button class="xp-tier" role="tab" data-k="${k}" aria-controls="xp-${k}" aria-selected="false"><span class="n">0${i+1}</span><b>${t}</b><small>${d}</small></button>`).join("")}</div>
       <div class="xp-panels">${tiers.map(([k,t,d])=>`<div class="xp-panel" id="xp-${k}" role="tabpanel" data-k="${k}" ${k==="top"?"":"hidden"}>
         <div class="eyebrow">${t} · ${d}</div>
-        <div class="xp-notes">${p.notes[k].slice(0,3).map((n,i)=>`<a class="xp-note" href="#/parfumler?${k}=${encodeURIComponent(n)}"><span class="im">${familyPhoto(noteFamily(n),{sizes:"(max-width:767px) 30vw, 14vw"}).replace("<img ",`<img style="transform:scale(${i?1.7:1});transform-origin:${["50% 50%","72% 62%","28% 40%"][i]}" `)}</span><span>${esc(n)}</span></a>`).join("")}</div>
+        <div class="xp-notes">${p.notes[k].slice(0,3).map((n,i)=>`<a class="xp-note" href="#/parfumler?${k}=${encodeURIComponent(n)}"><span class="im">${noteImgKey(n)?imgTag(noteImgKey(n), n+" — temsili nota görseli",{sizes:"(max-width:767px) 30vw, 14vw"}):familyPhoto(noteFamily(n),{sizes:"(max-width:767px) 30vw, 14vw"}).replace("<img ",`<img style="transform:scale(${i?1.7:1});transform-origin:${["50% 50%","72% 62%","28% 40%"][i]}" `)}</span><span>${esc(n)}</span></a>`).join("")}</div>
         <p>${{top:"Parfüm tene sıkıldığı anda hissedilen, parlak ve uçucu notalar.",heart:"Üst notalar dağıldıktan sonra ortaya çıkan, kokunun karakterini belirleyen kalp.",base:"Saatlerce tende kalan, kokunun kalıcı imzasını oluşturan sıcak taban."}[k]}</p></div>`).join("")}</div>
     </div>
   </div></section>
@@ -622,7 +617,7 @@ function coField(k, label, type, opts){
 }
 function validate(keys){ const err={}; keys.forEach(k=>{ const r=V_RULES[k](UI.co.d[k]||""); if(r!==true) err[k]=r; }); UI.co.err=err; return !Object.keys(err).length; }
 function pickupAvailability(sid){
-  return DB.cart.items.filter(i=>i.type!=="giftcard").map(i=>{const p=P(i.pid);return {p, i, n:storeStock(p,i.ml,sid)};});
+  return DB.cart.items.filter(i=>i.pid).map(i=>{const p=P(i.pid);return {p, i, n:storeStock(p,i.ml,sid)};});
 }
 on(/^\/odeme$/, ()=>{
   setMeta("Güvenli Ödeme (Demo)");
@@ -706,9 +701,12 @@ function placeOrder(){
   const d = UI.co.d, t = totals(d.method);
   const no = "BYS-" + (DB.seq++);
   const physical = t.physical;
-  const items = DB.cart.items.map(i=> i.type==="giftcard" ? {type:"giftcard", name:"Dijital Hediye Kartı", to:i.to, msg:i.msg, qty:1, price:i.amount, ml:"—"} : {pid:i.pid, name:P(i.pid).name, ml:i.ml, qty:i.qty, price:variant(P(i.pid),i.ml).price});
+  const items = DB.cart.items.map(i=> i.type==="giftcard" ? {type:"giftcard", name:"Dijital Hediye Kartı", to:i.to, msg:i.msg, qty:1, price:i.amount, ml:"—"}
+    : i.type==="kesif" ? {type:"kesif", name:"Kişisel Keşif Seti ("+i.pids.map(id=>(P(id)||{}).name).filter(Boolean).join(", ")+")", pids:i.pids, ml:"5×2", qty:i.qty, price:i.price}
+    : i.type==="atelier" ? {type:"atelier", pid:i.pid, name:P(i.pid).name+" — Hediye Atölyesi", ml:i.ml, qty:i.qty, price:linePrice(i), engrave:i.name, box:i.box, note:i.note}
+    : {pid:i.pid, name:P(i.pid).name, ml:i.ml, qty:i.qty, price:variant(P(i.pid),i.ml).price});
   // stok düşümü: mağazadan teslimde önce mağaza stoğu, değilse merkez depo
-  DB.cart.items.filter(i=>i.type!=="giftcard").forEach(i=>{
+  DB.cart.items.filter(i=>i.pid).forEach(i=>{
     const v = variant(P(i.pid), i.ml);
     if(d.method==="pickup" && (v.stock[d.storeId]||0)>=i.qty) v.stock[d.storeId]-=i.qty;
     else v.stock.depo = Math.max(0,(v.stock.depo||0)-i.qty);

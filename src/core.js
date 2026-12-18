@@ -108,12 +108,12 @@ function setQty(k, q){
   const it = DB.cart.items.find(i=>i.k===k); if(!it) return;
   if(q<=0){ DB.cart.items = DB.cart.items.filter(i=>i.k!==k); }
   else {
-    if(it.type!=="giftcard"){ const p=P(it.pid); const max=Math.max(onlineStock(p,it.ml), ...visibleStores().map(s=>storeStock(p,it.ml,s.id))); if(q>max){ toast(`Stokta en fazla ${max} adet var`,"info"); q=max; } }
+    if(it.type!=="giftcard" && it.type!=="kesif"){ const p=P(it.pid); const max=Math.max(onlineStock(p,it.ml), ...visibleStores().map(s=>storeStock(p,it.ml,s.id))); if(q>max){ toast(`Stokta en fazla ${max} adet var`,"info"); q=max; } }
     it.qty = q;
   }
   save(); updateBadges(); renderCartDrawer(); if(curRoute().path==="/sepet") route();
 }
-function linePrice(it){ return it.type==="giftcard" ? it.amount : variant(P(it.pid), it.ml).price; }
+function linePrice(it){ if(it.type==="giftcard") return it.amount; if(it.type==="kesif") return it.price; const v=variant(P(it.pid), it.ml).price; return it.type==="atelier" ? v+ATELIER_FEE : v; }
 function couponCheck(code, sub){
   if(!code) return {ok:false};
   const c = DB.coupons.find(x=>x.code.toUpperCase()===code.toUpperCase());
@@ -213,7 +213,7 @@ function observeReveal(){
 }
 
 /* ---------- Chrome (header/footer/overlays) ---------- */
-const NAV = [["#/parfumler","Parfümler"],["#/koleksiyonlar","Koleksiyonlar"],["#/koku-rehberi","Koku Rehberi"],["#/hediye","Hediye"],["#/magazalar","Mağaza"],["#/hakkimizda","Hakkımızda"]];
+const NAV = [["#/parfumler","Parfümler"],["#/scent-lab","Scent Lab"],["#/kesif-seti","Keşif Seti"],["#/hediye-atolyesi","Hediye Atölyesi"],["#/koku-rehberi","Koku Rehberi"],["#/magazalar","Mağaza"]];
 function logo(light){ return `<a href="#/" class="logo ${light?'light':''}" aria-label="Bysmell ana sayfa">bySmell<sup>®</sup></a>`; }
 function renderChrome(){
   $("#chrome-top").innerHTML = `
@@ -243,7 +243,7 @@ function renderChrome(){
         <p class="tiny" style="margin-top:8px;color:#8a8076">Demo: e-posta gönderilmez, yalnızca bu tarayıcıda saklanır.</p>
         <div class="socials">${["ig","wa","mail"].map(s=>`<button data-act="social" data-k="${s}" aria-label="${{ig:"Instagram",wa:"WhatsApp",mail:"E-posta"}[s]}">${ic(s)}</button>`).join("")}</div>
       </div>
-      <div><h5>Alışveriş</h5><ul><li><a href="#/kategori/kadin">Kadın</a></li><li><a href="#/kategori/erkek">Erkek</a></li><li><a href="#/kategori/unisex">Unisex</a></li><li><a href="#/hediye">Hediye</a></li><li><a href="#/koku-bulucu">Kokunu Bul</a></li></ul></div>
+      <div><h5>Alışveriş</h5><ul><li><a href="#/kategori/kadin">Kadın</a></li><li><a href="#/kategori/erkek">Erkek</a></li><li><a href="#/kategori/unisex">Unisex</a></li><li><a href="#/koleksiyonlar">Koleksiyonlar</a></li><li><a href="#/hediye">Hediye</a></li><li><a href="#/scent-lab">Scent Lab</a></li><li><a href="#/kesif-seti">Keşif Seti</a></li><li><a href="#/hediye-atolyesi">Hediye Atölyesi</a></li><li><a href="#/koku-bulucu">Kokunu Bul</a></li></ul></div>
       <div><h5>Yardım</h5><ul><li><a href="#/siparis-takip">Sipariş takibi</a></li><li><a href="#/sayfa/teslimat-iade">Teslimat ve iade</a></li><li><a href="#/sayfa/sss">Sıkça sorulanlar</a></li><li><a href="#/sayfa/iletisim">İletişim</a></li></ul></div>
       <div><h5>Kurumsal</h5><ul><li><a href="#/hakkimizda">Hakkımızda</a></li><li><a href="#/magazalar">Mağaza</a></li><li><a href="https://bysmell.com.tr/" target="_blank" rel="noopener">Kurumsal site ${ic("ext")}</a></li><li><a href="#/admin">Yönetim paneli (demo)</a></li></ul></div>
       <div><h5>Yasal</h5><ul><li><a href="#/sayfa/kvkk">KVKK</a></li><li><a href="#/sayfa/mesafeli-satis">Mesafeli satış</a></li><li><a href="#/sayfa/cerez">Çerez politikası</a></li><li><a href="#/sayfa/demo-hakkinda">Demo hakkında</a></li></ul></div>
@@ -277,8 +277,21 @@ function cartLineHTML(it, compact){
       ${compact?``:`<div style="margin-top:10px"><button class="rm" data-act="qty" data-k="${it.k}" data-q="0">Kaldır</button></div>`}</div>
       <div style="text-align:right">${fmtTL(it.amount)}</div></div>`;
   }
+  if(it.type==="kesif"){
+    const ps = it.pids.map(P).filter(Boolean);
+    return `<div class="line"><a class="th ks-th" href="#/kesif-seti">${imgTag("kutu-espresso","Keşif kutusu — temsili",{sizes:"90px"})}</a>
+      <div><div class="tiny muted">Keşif Seti · ${ps.length} × 2 ml</div><h4><a href="#/kesif-seti">Kişisel Keşif Seti</a></h4><div class="meta">${ps.map(p=>esc(p.name)).join(", ")}<br>Temsili set — gerçek numune üretimi yok</div>
+      ${compact?`<div class="meta">Adet: ${it.qty}</div>`:`<div style="margin-top:10px"><button class="rm" data-act="qty" data-k="${it.k}" data-q="0">Kaldır</button></div>`}</div>
+      <div style="text-align:right;white-space:nowrap">${fmtTL(it.price*it.qty)}</div></div>`;
+  }
   const p = P(it.pid); if(!p) return "";
   const v = variant(p, it.ml);
+  if(it.type==="atelier"){
+    return `<div class="line"><a class="th" href="#/hediye-atolyesi">${productPhoto(p)}</a>
+      <div><div class="tiny muted">Hediye Atölyesi · ${esc((BOXES[it.box]||{}).label||"")} kutu</div><h4><a href="#/urun/${p.slug}">${esc(p.name)}</a></h4><div class="meta">${esc(volLabel(p,v))}${it.name?` · İsim: “${esc(it.name)}”`:""}${it.note?`<br>Not: “${esc(it.note.slice(0,60))}${it.note.length>60?"…":""}”`:""}<br>İsim baskısı ve kutu temsili</div>
+      ${compact?`<div class="meta">Adet: ${it.qty}</div>`:`<div style="margin-top:10px"><button class="rm" data-act="qty" data-k="${it.k}" data-q="0">Kaldır</button></div>`}</div>
+      <div style="text-align:right;white-space:nowrap">${fmtTL((v.price+ATELIER_FEE)*it.qty)}</div></div>`;
+  }
   return `<div class="line"><a class="th" href="#/urun/${p.slug}">${productPhoto(p)}</a>
     <div><div class="tiny muted">${famLabel(p.family)} · ${p.conc}</div><h4><a href="#/urun/${p.slug}">${esc(p.name)}</a></h4><div class="meta">${esc(volLabel(p,v))} · Birim ${fmtTL(v.price)}</div>
     ${compact?`<div class="meta">Adet: ${it.qty}</div>`:`<div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><div class="qty"><button data-act="qty" data-k="${it.k}" data-q="${it.qty-1}" aria-label="Azalt">${ic("minus")}</button><span aria-live="polite">${it.qty}</span><button data-act="qty" data-k="${it.k}" data-q="${it.qty+1}" aria-label="Artır">${ic("plus")}</button></div><button class="rm" data-act="qty" data-k="${it.k}" data-q="0">Kaldır</button></div>`}</div>

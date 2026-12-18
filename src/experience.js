@@ -27,125 +27,193 @@ const XP = (()=>{
     </div>`;
   }
 
-  /* ---------- zerrecik motoru (Canvas 2D, additive) ---------- */
-  function sprite(r, rgb, a){
+  /* ---------- Aerosol sis motoru (Canvas 2D) ----------
+     Simli nokta yerine: geniş, düşük opaklıklı yumuşak damlacık bulutları.
+     Arkadan ışık: ışık kaynağına yakın bölgeler daha aydınlık. Sis genişledikçe
+     yoğunluk alanla ters orantılı azalır. Metin sütununa girmez (minX kırpması). */
+  function soft(r, a){
     const c=document.createElement("canvas"); c.width=c.height=r*2; const g=c.getContext("2d");
-    const gr=g.createRadialGradient(r,r,0,r,r,r); gr.addColorStop(0,`rgba(${rgb},${a})`); gr.addColorStop(.45,`rgba(${rgb},${a*.35})`); gr.addColorStop(1,`rgba(${rgb},0)`);
+    const gr=g.createRadialGradient(r,r,0,r,r,r);
+    gr.addColorStop(0,`rgba(255,244,228,${a})`); gr.addColorStop(.35,`rgba(255,238,214,${a*.55})`); gr.addColorStop(.7,`rgba(250,228,200,${a*.16})`); gr.addColorStop(1,"rgba(250,228,200,0)");
     g.fillStyle=gr; g.fillRect(0,0,r*2,r*2); return c;
   }
   function Mist(canvas){
     const ctx = canvas.getContext("2d");
-    const dpr = Math.min(window.devicePixelRatio||1, lowPower?1:1.75);
-    const fine = sprite(8, "255,240,214", .95), haze = sprite(64, "255,220,176", .26), glint = sprite(14, "255,250,236", 1);
-    let W=0,H=0, parts=[], hazes=[], raf=0, last=0, light={x:0,y:0};
+    const dpr = Math.min(window.devicePixelRatio||1, lowPower?1:1.5);
+    const puff = soft(64, .9), drop = soft(8, .9);
+    let W=0,H=0, P=[], raf=0, last=0, cfg={minX:0, light:{x:0,y:0}};
     function resize(){ const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
     function burst(o){
-      // o: {x,y,dir(rad),n,duration}
-      light = o.light||light;
-      const start = performance.now(); const n=o.n;
-      const emit = now => {
-        const k = clamp((now-start)/o.duration,0,1);
-        const want = Math.floor(n*ease.out(k)) - (o._done||0); o._done=(o._done||0)+want;
-        for(let i=0;i<want;i++){
-          const spread = (Math.random()-.5)*(0.34 + Math.random()*0.34)*(1+k*.6);
-          const a = o.dir + spread, sp = (520 + Math.random()*1100)*(1-k*.45);
-          parts.push({x:o.x+(Math.random()-.5)*3, y:o.y+(Math.random()-.5)*3, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, r:.45+Math.pow(Math.random(),2.6)*2.3,
-            life:0, max:1.1+Math.random()*1.9, seed:Math.random()*1000, g:Math.random()<.035});
+      cfg = o; const t0=performance.now(); const mob = W<768;
+      const nPuff = lowPower? 260 : (mob? 420 : 900), nDrop = lowPower? 120 : (mob? 220 : 520);
+      let ePuff=0, eDrop=0;
+      const emit = now=>{
+        const k = clamp((now-t0)/o.duration,0,1);
+        const press = Math.sin(Math.PI*Math.min(1,k*1.15));            // basınç eğrisi: hızlı yükselir, söner
+        const wp = Math.floor(nPuff*k)-ePuff, wd = Math.floor(nDrop*k)-eDrop; ePuff+=wp; eDrop+=wd;
+        for(let i=0;i<wp+wd;i++){
+          const isDrop = i>=wp;
+          const cone = (isDrop?.10:.16)*(0.6+Math.random()*.8);
+          const a = o.dir + (Math.random()-.5)*2*cone;
+          const sp = (isDrop? 1100:900)*(0.55+Math.random()*.6)*(0.45+press*.75)*(mob?.7:1);
+          P.push({x:o.x+(Math.random()-.5)*2, y:o.y+(Math.random()-.5)*2, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+            r: isDrop? (.7+Math.random()*1.1) : (3+Math.random()*7), g: isDrop? 0 : (2.2+Math.random()*3),
+            a: isDrop? (.13+Math.random()*.12) : (.085+Math.random()*.1), life:0, max: isDrop? (.8+Math.random()*.9) : (1.9+Math.random()*1.8),
+            s: Math.random()*6.28, d:isDrop});
         }
-        if(k<1) requestAnimationFrame(emit);
+        if(k<1) requestAnimationFrame(emit); else emitting--;
+        if(!raf){ last=performance.now(); raf=requestAnimationFrame(tick); }
       };
-      requestAnimationFrame(emit);
-      for(let i=0;i<(lowPower?14:34);i++){ const a=o.dir+(Math.random()-.5)*.6, d=80+Math.random()*420;
-        hazes.push({x:o.x+Math.cos(a)*d*.25, y:o.y+Math.sin(a)*d*.25, tx:Math.cos(a)*d, ty:Math.sin(a)*d-30*Math.random(), s:.3+Math.random()*.5, life:0, max:2.2+Math.random()*1.6, delay:Math.random()*.5}); }
-      if(!raf){ last=performance.now(); raf=requestAnimationFrame(tick); }
+      emitting++; requestAnimationFrame(emit);
     }
+    let emitting=0;
     function tick(now){
-      const dt = Math.min(.05,(now-last)/1000); last=now;
+      const dt=Math.min(.04,(now-last)/1000); last=now;
       ctx.clearRect(0,0,W,H);
-      ctx.globalCompositeOperation="lighter";
-      // haze (volumetrik sis)
-      for(let i=hazes.length-1;i>=0;i--){ const h=hazes[i]; h.life+=dt; const t=(h.life-h.delay)/h.max; if(t>=1){hazes.splice(i,1);continue;} if(t<0) continue;
-        const e=ease.out(clamp(t*1.3,0,1)); const s=(h.s+t*1.8)*150; const a=Math.sin(Math.PI*clamp(t,0,1))*.9;
-        ctx.globalAlpha=a; ctx.drawImage(haze, h.x+h.tx*e-s/2, h.y+h.ty*e-s/2, s, s); }
-      // ince zerrecikler
-      for(let i=parts.length-1;i>=0;i--){
-        const p=parts[i]; p.life+=dt; const t=p.life/p.max; if(t>=1||p.x<-40||p.y<-40||p.x>W+40||p.y>H+40){parts.splice(i,1);continue;}
-        const drag=Math.exp(-2.7*dt); p.vx*=drag; p.vy*=drag;
-        p.vy += (-14 + Math.sin(p.seed+p.life*2.1)*10)*dt;            // hafif yükselme + türbülans
-        p.vx += Math.cos(p.seed*1.7+p.life*1.6)*12*dt;
+      ctx.save(); ctx.beginPath(); ctx.rect(cfg.minX,0,W-cfg.minX,H); ctx.clip();
+      ctx.globalCompositeOperation="screen";
+      const L=cfg.light, R2=Math.pow(Math.max(W,H)*.38,2), fadeW=80;
+      for(let i=P.length-1;i>=0;i--){
+        const p=P[i]; p.life+=dt; const t=p.life/p.max;
+        if(t>=1){ P.splice(i,1); continue; }
+        const drag=Math.exp(-(p.d?2.6:3.4)*dt); p.vx*=drag; p.vy*=drag;
+        p.vy += (p.d? 30 : -10)*dt;                                     // damlacıklar hafifçe düşer, sis hafifçe yükselir
+        p.vx += Math.cos(p.s+p.life*1.3)*16*dt; p.vy += Math.sin(p.s*1.7+p.life*1.1)*12*dt;
         p.x+=p.vx*dt; p.y+=p.vy*dt;
-        // ışıkla etkileşim: ışık kaynağına yakın zerrecikler parlar
-        const dx=p.x-light.x, dy=p.y-light.y; const lit = .28 + .72*Math.exp(-(dx*dx+dy*dy)/(2*Math.pow(Math.max(W,H)*.32,2)));
-        const fade = t<.08? t/.08 : 1-Math.pow((t-.08)/.92,1.6);
-        const s = (p.r*2.2)*(1+t*.6);
-        ctx.globalAlpha = clamp(fade*lit*(p.g?1:.85),0,1);
-        ctx.drawImage(p.g?glint:fine, p.x-s*(p.g?2:1.2), p.y-s*(p.g?2:1.2), s*(p.g?4:2.4), s*(p.g?4:2.4));
+        const grow = p.d? 1 : (1+p.g*t);                                // sis genişler
+        const rad = p.r*grow;
+        const dx=p.x-L.x, dy=p.y-L.y, back=.35+.65*Math.exp(-(dx*dx+dy*dy)/R2); // arkadan aydınlatma
+        const life = t<.06? t/.06 : Math.pow(1-(t-.06)/.94,1.4);
+        const edge = clamp((p.x-cfg.minX)/fadeW,0,1);                   // metin sütununa yaklaşınca söner
+        ctx.globalAlpha = clamp(p.a*life*back*edge/(p.d?1:Math.sqrt(grow)),0,1);
+        const sz = rad*2.4; ctx.drawImage(p.d?drop:puff, p.x-sz/2, p.y-sz/2, sz, sz);
       }
-      ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
-      if(parts.length||hazes.length) raf=requestAnimationFrame(tick); else { raf=0; ctx.clearRect(0,0,W,H); }
+      ctx.restore(); ctx.globalAlpha=1;
+      if(P.length||emitting) raf=requestAnimationFrame(tick); else { raf=0; ctx.clearRect(0,0,W,H); }
     }
     resize();
-    return {burst, resize, stop(){ cancelAnimationFrame(raf); raf=0; parts=[]; hazes=[]; ctx.clearRect(0,0,W,H); }};
+    return {burst, resize, stop(){ cancelAnimationFrame(raf); raf=0; P=[]; emitting=0; ctx.clearRect(0,0,W,H); }};
   }
 
-  /* ---------- 1) Hero: parallax + sıkma ---------- */
+  /* ---------- 1) Hero: sahne, kamera, püskürtme ---------- */
+  // Sahne fotoğraflarındaki Ambre Lumière atomizer çıkış noktası (görsel piksel koordinatı) ve sis yönü
+  const SCENE = {
+    d:{img:[1672,941], pos:[1,.5], nozzle:[1072,414], dir:-0.22, light:[1250,250]},
+    m:{img:[1122,1402], pos:[.18,1], nozzle:[384,872], dir:-0.42, light:[760,520]}
+  };
+  // Katmanlı sahne: temiz zemin (kapaksız) + atomizer üst parçası (açık/basılı) + sahnenin kendi taş kapağı. Koordinatlar görsel pikselidir.
+  const GEO = {
+    d:{img:[1672,941], top:[861.43,338.38,290.16,114.58], cap:[887,294,208,130]},
+    m:{img:[1122,1402], top:[143.17,782.92,294.06,116.12], cap:[162,729,227,151]}
+  };
+  const NOZ = {open:[.5282,.2370], press:[.5282,.3247]};   // atomizer deliği, üst parça içinde oransal
+  function sceneMap(root){
+    const mob = innerWidth<768, S = mob? SCENE.m : SCENE.d;
+    const img = $(".xcam img", root), rb = root.getBoundingClientRect(), ib = img.getBoundingClientRect();
+    const W=ib.width, H=ib.height;
+    const op = getComputedStyle(img).objectPosition.split(" ").map(v=>parseFloat(v)/100);
+    const sc = Math.max(W/S.img[0], H/S.img[1]), w=S.img[0]*sc, h=S.img[1]*sc;
+    const ox=(ib.left-rb.left)+(W-w)*(isNaN(op[0])?S.pos[0]:op[0]), oy=(ib.top-rb.top)+(H-h)*(isNaN(op[1])?S.pos[1]:op[1]);
+    const map = ([x,y])=>({x:ox+x*sc, y:oy+y*sc});
+    return {S, map, sc};
+  }
   function hero(){
     const root = $("#xhero"); if(!root) return;
-    const stage = $(".xstage", root), bottle = $(".xbottle", stage), cap = $(".xb-cap", stage), canvas = $(".xmist", root);
-    const btn = $("#x-spray"), notes = $$(".xnote", root), cta = $(".xcta", root);
-    const mist = (canvas && canvas.getContext && !reduce() && !conn.saveData) ? Mist(canvas) : null;
-    let busy = false, played = false;
-    // parallax (yalnızca hassas işaretçi + hareket izni)
-    let tx=0, ty=0, cx=0, cy=0, praf=0;
-    const loop = ()=>{ cx+=(tx-cx)*.08; cy+=(ty-cy)*.08;
-      root.style.setProperty("--rx", (cy*-5).toFixed(2)+"deg"); root.style.setProperty("--ry", (cx*7).toFixed(2)+"deg");
-      root.style.setProperty("--px", (cx*14).toFixed(1)+"px"); root.style.setProperty("--py", (cy*10).toFixed(1)+"px");
-      root.style.setProperty("--bgx", (cx*-18).toFixed(1)+"px"); root.style.setProperty("--bgy", (cy*-10).toFixed(1)+"px");
-      praf = (Math.abs(tx-cx)+Math.abs(ty-cy))>.001 ? requestAnimationFrame(loop) : 0; };
+    const cam = $(".xcam", root), canvas = $(".xmist", root), btns = $$("[data-spray]", root), notes = $$(".xnote", root), ctas = $$(".xcta", root), copy = $(".xcopy", root);
+    const cta = {classList:{add:c=>ctas.forEach(x=>{x.classList.add(c); x.tabIndex=0;}), remove:c=>ctas.forEach(x=>x.classList.remove(c))}};
+    const vid = $(".xvid", root), layers = $(".xlayers", root);
+    const lOpen = $(".xl-open", root), lPress = $(".xl-press", root), lCap = $(".xl-cap", root);
+    const mist = (canvas && canCanvas && !reduce() && !conn.saveData) ? Mist(canvas) : null;
+    let busy=false, layered=false, timers=[];
+    const T=(ms,fn)=>timers.push(setTimeout(fn,ms));
+    cleanups.push(()=>{ timers.forEach(clearTimeout); timers=[]; });
+    // katmanları fotoğrafın object-fit:cover yerleşimine oturt (kamera dönüşümünden bağımsız, .xcam koordinatı)
+    function layout(){
+      if(!layers) return;
+      const G = innerWidth<768? GEO.m : GEO.d, pimg=$(".xplate img", root);
+      const W=cam.offsetWidth, H=cam.offsetHeight, sc=Math.max(W/G.img[0], H/G.img[1]);
+      const op=getComputedStyle(pimg).objectPosition.split(" ").map(v=>parseFloat(v)/100);
+      const ox=(W-G.img[0]*sc)*op[0], oy=(H-G.img[1]*sc)*op[1];
+      const put=(el,[x,y,w,h])=>{ Object.assign(el.style,{left:(ox+x*sc)+"px", top:(oy+y*sc)+"px", width:(w*sc)+"px", height:(h*sc)+"px"}); };
+      put(lOpen,G.top); put(lPress,G.top); put(lCap,G.cap);
+      const c=G.cap; cam.style.transformOrigin=(ox+(c[0]+c[2]/2)*sc)+"px "+(oy+(c[1]+c[3]*.9)*sc)+"px";
+    }
+    function nozzle(which){                                                 // ekrandaki gerçek atomizer deliği (kök koordinatı)
+      const el = which==="press"? lPress : lOpen, r=el.getBoundingClientRect(), rb=root.getBoundingClientRect(), f=NOZ[which];
+      return {x:r.left-rb.left+f[0]*r.width, y:r.top-rb.top+f[1]*r.height};
+    }
+    const place = ()=>{
+      let n;
+      if(layered){ layout(); n=nozzle("open"); }
+      else { const m=sceneMap(root); n=m.map(m.S.nozzle); }
+      root.style.setProperty("--nx", n.x+"px"); root.style.setProperty("--ny", n.y+"px"); if(mist) mist.resize();
+    };
+    if(layers){
+      layout();
+      Promise.all($$("img", layers).map(i=>i.decode? i.decode().catch(()=>{ throw 0; }) : Promise.resolve()))
+        .then(()=>{ if(!root.isConnected) return; layered=true; root.classList.add("layered"); place(); })
+        .catch(()=>{ layers.remove(); });
+    }
+    place(); on(window, "resize", place);
     if(finePointer() && !reduce()){
-      on(root, "pointermove", e=>{ const r=root.getBoundingClientRect(); tx=((e.clientX-r.left)/r.width-.5)*2; ty=((e.clientY-r.top)/r.height-.5)*2; if(!praf) praf=requestAnimationFrame(loop); });
-      on(root, "pointerleave", ()=>{ tx=0; ty=0; if(!praf) praf=requestAnimationFrame(loop); });
+      let raf=0, tx=0, ty=0;
+      on(root, "pointermove", e=>{ if(busy) return; const r=root.getBoundingClientRect(); tx=((e.clientX-r.left)/r.width-.5); ty=((e.clientY-r.top)/r.height-.5);
+        if(!raf) raf=requestAnimationFrame(()=>{ raf=0; root.style.setProperty("--mx",(tx*-10).toFixed(1)+"px"); root.style.setProperty("--my",(ty*-6).toFixed(1)+"px"); }); });
     }
-    if(mist){ on(window, "resize", ()=>mist.resize()); }
-    cleanups.push(()=>{ cancelAnimationFrame(praf); mist&&mist.stop(); });
-
-    function anim(dur, fn, done){ const s=performance.now(); const f=now=>{ const k=clamp((now-s)/dur,0,1); fn(k); if(k<1) requestAnimationFrame(f); else done&&done(); }; requestAnimationFrame(f); }
-    function nozzle(){
-      const br = bottle.getBoundingClientRect(), rr = root.getBoundingClientRect();
-      return {x: br.left - rr.left + br.width*BOTTLE.nozzle[0], y: br.top - rr.top + br.height*BOTTLE.nozzle[1]};
-    }
-    function spray(){
-      if(busy) return; busy = true; root.classList.add("spraying"); root.classList.remove("done");
-      btn.setAttribute("aria-pressed","true"); btn.disabled = true;
-      $("#x-status").textContent = "Görsel koku simülasyonu oynatılıyor.";
+    cleanups.push(()=>{ mist&&mist.stop(); });
+    const anim=(dur,fn,done)=>{ const s=performance.now(); const f=now=>{ const k=clamp((now-s)/dur,0,1); fn(k); if(k<1) requestAnimationFrame(f); else done&&done(); }; requestAnimationFrame(f); };
+    const setZoom = z=>root.style.setProperty("--zoom", z.toFixed(4));
+    const status = t=>{ const s=$("#x-status"); if(s) s.textContent=t; };
+    function minXFor(nx){ return innerWidth<768 ? 0 : Math.min(copy.getBoundingClientRect().right - root.getBoundingClientRect().left + 24, nx - 60); }
+    function play(){
+      if(busy) return; busy=true;
+      root.classList.remove("done"); root.classList.add("playing");
+      btns.forEach(b=>{ b.disabled=true; b.setAttribute("aria-pressed","true"); });
       notes.forEach(n=>n.classList.remove("in")); cta.classList.remove("in");
-      if(reduce()){ // hareketsiz alternatif
-        root.classList.add("lit"); notes.forEach(n=>n.classList.add("in")); cta.classList.add("in");
-        busy=false; btn.disabled=false; root.classList.remove("spraying"); root.classList.add("done"); btn.querySelector("span").textContent="Tekrar deneyimle"; return;
+      status("Görsel koku simülasyonu oynatılıyor.");
+      const finish = ()=>{ busy=false; root.classList.remove("playing","capoff","press"); root.classList.add("done"); btns.forEach(b=>{ b.disabled=false; b.setAttribute("aria-pressed","false"); }); const l=$("[data-spray] span", root); if(l) l.textContent="Tekrar deneyimle"; status("Simülasyon tamamlandı. Öne çıkan notalar: amber, vanilya, sandal ağacı."); };
+      if(reduce() || !mist){                                               // hareketsiz / düşük güç alternatifi
+        root.classList.add("lit"); notes.forEach(n=>n.classList.add("in")); cta.classList.add("in"); finish(); return;
       }
-      // 1) kapak kalkar (mobilde metnin üstüne binmemesi için sağa)
-      const CX = innerWidth<1024? 54 : -46, CY = innerWidth<1024? -64 : -118, CR = innerWidth<1024? 16 : -14;
-      anim(520, k=>{ const e=ease.out(k); cap.style.transform=`translate(${CX*e}px,${CY*e}px) rotate(${CR*e}deg)`; });
-      // 2) atomizer basma
-      setTimeout(()=>anim(260, k=>{ const e=Math.sin(Math.PI*k); bottle.style.setProperty("--press", (e*7).toFixed(2)+"px"); }), 560);
-      // 3) zerrecikler + ışık
-      setTimeout(()=>{
-        root.classList.add("lit");
-        if(mist){ const o=nozzle(); const rr=root.getBoundingClientRect();
-          mist.burst({x:o.x, y:o.y, dir:Math.PI*1.06, n: lowPower?500:(innerWidth<768?900:2200), duration:760, light:{x:rr.width*.78, y:rr.height*.08}}); }
-      }, 640);
-      // 4) notalar
-      notes.forEach((n,i)=>setTimeout(()=>n.classList.add("in"), 1250+i*260));
-      // 5) CTA + kapak geri
-      setTimeout(()=>{ cta.classList.add("in"); }, 2350);
-      setTimeout(()=>anim(620, k=>{ const e=1-ease.inOut(k); cap.style.transform=`translate(${CX*e}px,${CY*e}px) rotate(${CR*e}deg)`; }, ()=>{
-        busy=false; btn.disabled=false; played=true; root.classList.remove("spraying"); root.classList.add("done");
-        btn.querySelector("span").textContent="Tekrar deneyimle"; $("#x-status").textContent = "Simülasyon tamamlandı. Notalar: amber, vanilya, sandal ağacı.";
-      }), 2700);
+      root.style.setProperty("--mx","0px"); root.style.setProperty("--my","0px");
+      if(innerWidth<768){ const r=cam.getBoundingClientRect(); if(r.bottom>innerHeight-20) scrollBy({top:r.bottom-innerHeight+60, behavior:"smooth"}); }
+      if(layered){
+        const Z = innerWidth<768? 1.1 : 1.2;
+        place();
+        // 1) kamera şişeye yaklaşır
+        anim(1000, k=>setZoom(1+(Z-1)*ease.inOut(k)));
+        T(300, ()=>root.classList.add("lit"));
+        // 2) taş kapak kalkar, metal atomizer görünür
+        T(1050, ()=>root.classList.add("capoff"));
+        // 3) atomizere basılır → gerçek delikten ince sis
+        T(1950, ()=>{
+          root.classList.add("press");
+          const n = nozzle("press"), dir = innerWidth<768? -0.2 : -0.13;
+          mist.burst({x:n.x, y:n.y, dir, duration:560, minX:minXFor(n.x), light:{x:n.x+140, y:n.y-70}});
+          if(vid && vid.readyState>=2){ vid.currentTime=0; vid.play().catch(()=>{}); }
+          root.classList.add("puff"); T(700, ()=>root.classList.remove("puff"));
+        });
+        T(2480, ()=>root.classList.remove("press"));                       // atomizer bırakılır
+        // 4) notalar ve CTA
+        notes.forEach((n,i)=>T(2700+(i%3)*240, ()=>n.classList.add("in")));
+        T(3500, ()=>cta.classList.add("in"));
+        // 5) kapak yerine oturur, kamera geri çekilir
+        T(3800, ()=>root.classList.remove("capoff"));
+        T(4550, ()=>anim(950, k=>setZoom(Z-(Z-1)*ease.inOut(k)), finish));
+        return;
+      }
+      // katmanlar yoksa: sahne üzerinde sade sekans
+      const m = sceneMap(root); const noz = m.map(m.S.nozzle);
+      anim(900, k=>setZoom(1+ .07*ease.inOut(k)));
+      T(350, ()=>root.classList.add("lit"));
+      T(950, ()=>{ mist.burst({x:noz.x, y:noz.y, dir:m.S.dir, duration:520, minX:minXFor(noz.x), light:m.map(m.S.light)}); });
+      notes.forEach((n,i)=>T(1900+(i%3)*240, ()=>n.classList.add("in")));
+      T(2700, ()=>cta.classList.add("in"));
+      T(3200, ()=>anim(900, k=>setZoom(1.07-.07*ease.inOut(k)), finish));
     }
-    on(btn, "click", spray);
-    on(stage, "click", spray);
-    on(stage, "keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); spray(); } });
+    btns.forEach(b=>on(b, "click", play));
+    const stage = $("[data-spray-hit]", root);
+    if(stage){ on(stage, "click", play); on(stage, "keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); play(); } }); }
   }
 
   /* ---------- 2) Kaydırmaya bağlı anatomi bölümü ---------- */

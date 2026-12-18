@@ -91,3 +91,9 @@ const NOTE_FAM = {citrus:"ferah", wave:"ferah", wood:"odunsu", grass:"odunsu", l
   amber:"oryantal", smoke:"oryantal", leather:"oryantal", musk:"oryantal", berry:"meyvemsi", peach:"meyvemsi", pear:"meyvemsi", fig:"meyvemsi"};
 function noteFamily(name){ if(name==="Pembe Biber") return "baharatli"; const a = NOTE_ART[name]; return (a && NOTE_FAM[a[0]]) || "oryantal"; }
 function scene(f, alt, o){ return imgTag(f, alt, {sizes:"100vw", big:true, ...(o||{})}); }
+function heroLayersOK(){ return ["hero-plate-desktop","hero-plate-mobile","spray-top-open","spray-top-pressed","hero-cap-desktop","hero-cap-mobile"].every(hasImg); }
+const NOTE_IMG = {"Amber":"not-amber","Vanilya":"not-vanilya","Sandal ağacı":"not-sandal","Sandal":"not-sandal"};
+function heroNotes(){
+  return [["Amber","Sıcak reçine"],["Vanilya","Yumuşak tatlılık"],["Sandal ağacı","Kremsi odun"]].map(([n,d])=>`<div class="xnote"><span class="im">${imgTag(NOTE_IMG[n], n+" — temsili nota görseli", {sizes:"108px"})}</span><span><b>${n}</b><small>${d}</small></span></div>`).join("");
+}
+function noteImgKey(n){ const t=String(n).toLocaleLowerCase("tr"); return /amber|kehribar/.test(t)?"not-amber":/vanilya|vanilla/.test(t)?"not-vanilya":/sandal/.test(t)?"not-sandal":null; }
