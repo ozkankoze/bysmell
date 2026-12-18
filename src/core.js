@@ -196,6 +196,7 @@ function route(){
   $("#app").innerHTML = notFound(); afterRender(r);
 }
 function afterRender(r){
+  try{ XP.init(); }catch(e){ console.warn("Deneyim katmanı başlatılamadı", e); }
   $$(".hdr-nav a").forEach(a=>a.classList.toggle("on", r.path.startsWith(a.getAttribute("href").slice(1)) && a.getAttribute("href")!=="#/"));
   $$(".bnav [data-nav]").forEach(a=>a.classList.toggle("on", a.dataset.nav===(r.path==="/"?"home":r.parts[0])));
   observeReveal();

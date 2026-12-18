@@ -762,3 +762,188 @@ body.checkout header.hdr,body.checkout footer.ft{display:none}
 .plp>*{min-width:0}
 
 .pdp>*,.co>*,.stores>*,.two>*{min-width:0}
+
+/* ==========================================================
+   İNTERAKTİF DENEYİM
+   ========================================================== */
+/* Hero — sıkma simülasyonu */
+.xhero{position:relative;min-height:calc(100svh - 112px);max-height:900px;height:calc(100vh - 112px);overflow:hidden;background:#120D0A;color:#fff;isolation:isolate;--rx:0deg;--ry:0deg;--px:0px;--py:0px;--bgx:0px;--bgy:0px}
+.xbg{position:absolute;inset:-6%;z-index:-3;transform:translate3d(var(--bgx),var(--bgy),0)}
+.xbg img{width:100%;height:100%;object-fit:cover;filter:blur(26px) brightness(.3) saturate(1.15);transform:scale(1.08);transition:filter 1.4s ease}
+.xhero.lit .xbg img{filter:blur(26px) brightness(.42) saturate(1.3)}
+.xhero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 72% 58%,rgba(201,140,62,.0),rgba(18,13,10,0) 70%);transition:background 1.4s ease}
+.xhero.lit::before{background:radial-gradient(55% 65% at 66% 48%,rgba(214,150,70,.38),rgba(18,13,10,0) 72%)}
+.xbeam{position:absolute;z-index:-1;right:-10%;top:-20%;width:70%;height:140%;background:linear-gradient(200deg,rgba(255,236,206,.13) 0%,rgba(255,236,206,0) 55%);transform:rotate(8deg);opacity:.6;transition:opacity 1.2s ease;pointer-events:none}
+.xhero.lit .xbeam{opacity:1}
+.xmist{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.xgrid{height:100%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-areas:". stage" "copy stage" "ctl stage" ". stage";grid-template-rows:1fr auto auto 1fr;column-gap:40px;position:relative;z-index:2}
+.xcopy{grid-area:copy;max-width:540px}
+.xcopy .eyebrow{color:var(--gold)}
+.xcopy h1{color:#fff;font-size:clamp(40px,4.4vw,68px);margin:16px 0 16px}
+.xcopy p{color:rgba(255,255,255,.78);font-size:18px;max-width:420px;margin-bottom:28px}
+.xcopy .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.xctl{grid-area:ctl;padding-top:32px;max-width:540px;position:relative;z-index:4}
+.xspray{display:inline-flex;align-items:center;gap:14px;min-height:56px;padding:0 24px 0 10px;border:1px solid rgba(255,255,255,.28);border-radius:999px;color:#fff;font-weight:600;font-size:15px;transition:border-color var(--t),background var(--t)}
+.xspray:hover{border-color:var(--gold);background:rgba(183,153,114,.08)}
+.xspray[disabled]{opacity:.6;cursor:default}
+.xspray .ring{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--esp);position:relative}
+.xspray .ring svg{width:17px;height:17px}
+.xspray .ring::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(183,153,114,.55);animation:xpulse 2.4s var(--ease) infinite}
+.xhero.done .xspray .ring::after,.xhero.spraying .xspray .ring::after{animation:none;opacity:0}
+@keyframes xpulse{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.xhint{font-size:13px;color:rgba(255,255,255,.5);margin-top:12px}
+.xnotes{display:flex;gap:18px;margin-top:26px;min-height:88px}
+.xnote{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;opacity:0;transform:translateY(10px);transition:opacity 500ms var(--ease),transform 500ms var(--ease)}
+.xnote.in{opacity:1;transform:none}
+.xnote .im{width:52px;height:52px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.xnote .im img{width:100%;height:100%;object-fit:cover}
+.xnote b{display:block;font-family:var(--serif);font-weight:400;font-size:19px;color:#fff;line-height:1.15}
+.xnote small{font-size:12px;color:rgba(255,255,255,.55)}
+.xcta{margin-top:22px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 400ms var(--ease),transform 400ms var(--ease)}
+.xcta.in{opacity:1;transform:none;pointer-events:auto}
+.xstage{grid-area:stage;position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;perspective:1200px;outline:none;padding-bottom:7vh}
+.xstage:focus-visible .xbottle{outline:2px solid var(--gold);outline-offset:12px}
+.xbottle{position:relative;height:min(68vh,640px);aspect-ratio:596/1123;transform:translate3d(var(--px),calc(var(--py) + var(--press,0px)),0) rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform 60ms linear;z-index:2}
+.xbottle img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.xb-cap{will-change:transform;z-index:2}
+.xb-body{z-index:1;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
+.xbwrap{position:relative}
+.xrefl{position:absolute;left:0;top:100%;width:100%;transform:scaleY(-1);opacity:.16;z-index:1;-webkit-mask-image:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,0) 30%);mask-image:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,0) 30%);pointer-events:none}
+.xrefl .xbottle{transform:none;height:auto;width:100%}
+.xrefl .xb-body{filter:none}
+.xshadow{position:absolute;top:calc(100% - 16px);left:50%;width:70%;height:30px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));z-index:1;pointer-events:none}
+.xfloor{position:absolute;left:0;right:0;bottom:0;height:7vh;background:linear-gradient(180deg,rgba(255,236,206,.06),rgba(0,0,0,0));border-top:1px solid rgba(255,236,206,.08);z-index:0}
+.xhero .cap{position:absolute;right:var(--gut);bottom:14px;font-size:12px;color:rgba(255,255,255,.45);z-index:4}
+
+/* Anatomi — kaydırmaya bağlı */
+.xanat{position:relative;height:320vh;background:var(--esp);color:#fff;--p:0}
+.xa-sticky{position:sticky;top:0;height:100vh;overflow:hidden}
+.xa-layer{position:absolute;right:0;top:-6vh;width:56vw;height:112vh;opacity:0;transition:opacity 800ms var(--ease);will-change:transform;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 45%);mask-image:linear-gradient(90deg,transparent 0%,#000 45%)}
+.xa-layer img{width:100%;height:100%;object-fit:cover;filter:brightness(.38) saturate(.9)}
+.xa-layer.on{opacity:1}
+.xa-grid{position:relative;z-index:2;height:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px}
+.xa-btl{display:flex;justify-content:center;align-items:center;height:100%}
+.xa-btl .xbottle{height:min(60vh,560px);transition:none}
+.xa-btl .xbottle{transform:none}
+.xa-text{position:relative;min-height:340px}
+.xa-intro,.xa-stage{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:14px;opacity:0;transform:translateY(16px);transition:opacity 450ms var(--ease),transform 450ms var(--ease);pointer-events:none}
+.xanat[data-stage="-1"] .xa-intro,.xa-stage.on{opacity:1;transform:none;pointer-events:auto}
+.xa-text h2{color:#fff;font-size:clamp(34px,3.8vw,58px)}
+.xa-stage .eyebrow{color:var(--gold)}
+.xa-stage .nn{font-family:var(--serif);font-size:clamp(30px,3.4vw,52px);line-height:1.12}
+.xa-stage p,.xa-intro p{color:var(--on-dark-2);max-width:420px}
+.xa-bar{position:absolute;left:var(--gut);right:var(--gut);bottom:32px;height:1px;background:rgba(255,255,255,.15);z-index:3}
+.xa-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}
+.xa-steps{position:absolute;left:var(--gut);bottom:44px;display:flex;gap:28px;font-size:13px;color:rgba(255,255,255,.45);z-index:3}
+.xanat.static{height:auto}
+.xanat.static .xa-sticky{position:relative;height:auto;padding:96px 0}
+.xanat.static .xa-text{min-height:0;display:grid;gap:40px}
+.xanat.static .xa-intro,.xanat.static .xa-stage{position:static;opacity:1;transform:none}
+.xanat.static .xa-layer,.xanat.static .xa-bar,.xanat.static .xa-steps{display:none}
+
+/* Koku dünyaları */
+.xworlds{--wbg:#22150C;--wacc:#D29A4E;background:var(--wbg);color:#fff;transition:background-color 700ms var(--ease);padding:104px 0}
+.xw-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:56px;align-items:start}
+.xw-left .eyebrow{color:var(--wacc);transition:color 700ms}
+.xw-left h2{color:#fff;margin:12px 0 28px}
+.xw-tabs{display:grid;border-top:1px solid rgba(255,255,255,.14)}
+.xw-tab{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.14);font-family:var(--serif);font-size:clamp(22px,2vw,30px);color:rgba(255,255,255,.45);transition:color 300ms;min-height:56px}
+.xw-tab:hover{color:rgba(255,255,255,.8)}
+.xw-tab.on{color:#fff}
+.xw-tab i{width:8px;height:8px;border-radius:50%;background:var(--wacc);opacity:0;transition:opacity 300ms}
+.xw-tab.on i{opacity:1}
+.xw-left .link{margin-top:28px;color:#fff}
+.xw-stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.xw-photos{position:relative;aspect-ratio:1/1;overflow:hidden;background:rgba(0,0,0,.2)}
+.xw-photo{position:absolute;inset:0;opacity:0;transform:scale(1.04);transition:opacity 700ms var(--ease),transform 1200ms var(--ease)}
+.xw-photo.on{opacity:1;transform:none}
+.xw-photo img{width:100%;height:100%;object-fit:cover}
+.xw-content{display:flex;flex-direction:column;justify-content:space-between;gap:22px;transition:opacity 180ms,transform 180ms}
+.xw-content.swap{opacity:0;transform:translateY(8px)}
+.xw-items{display:grid;gap:14px}
+.xw-item{display:grid;grid-template-columns:84px 1fr auto;gap:14px;align-items:center;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.xw-item .im{aspect-ratio:4/5;overflow:hidden;background:var(--soft)}
+.xw-item .im img{width:100%;height:100%;object-fit:cover}
+.xw-item .nm{font-family:var(--serif);font-size:21px}
+.xw-item .pr{font-size:14px;color:rgba(255,255,255,.7)}
+.xw-item:hover .nm{color:var(--wacc)}
+.xw-foot p{color:rgba(255,255,255,.72);font-size:16px;margin-bottom:12px}
+.xw-foot .link{color:#fff}
+
+/* Ürün sayfası — interaktif piramit */
+.xpyr{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
+.xp-tiers{display:grid;gap:10px;justify-items:center}
+.xp-tier{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;text-align:left;padding:18px 22px;border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.62);transition:border-color 250ms,background 250ms,color 250ms;min-height:64px}
+.xp-tier:nth-child(1){width:64%}.xp-tier:nth-child(2){width:82%}
+.xp-tier:hover{border-color:rgba(255,255,255,.4);color:#fff}
+.xp-tier.on{border-color:var(--gold);background:rgba(183,153,114,.1);color:#fff}
+.xp-tier .n{font-family:var(--serif);font-size:15px;color:var(--gold)}
+.xp-tier b{font-family:var(--serif);font-weight:400;font-size:22px}
+.xp-tier small{font-size:12.5px;color:rgba(255,255,255,.5);text-align:right}
+.xp-panel{display:grid;gap:18px}
+.xp-panel h3{color:#fff}
+.xp-panel p{color:var(--on-dark-2);max-width:520px}
+.xp-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.xp-note{display:grid;gap:10px}
+.xp-note .im{aspect-ratio:1/1;overflow:hidden;background:var(--esp-2)}
+.xp-note .im img{width:100%;height:100%;object-fit:cover}
+.xp-note span{font-family:var(--serif);font-size:20px;color:#fff}
+.xp-panel.in .xp-note{animation:xnote 520ms var(--ease) both}
+.xp-panel.in .xp-note:nth-child(2){animation-delay:90ms}.xp-panel.in .xp-note:nth-child(3){animation-delay:180ms}
+@keyframes xnote{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+
+/* Hafif bölüm geçişi (yalnızca ekran dışındaki öğeler) */
+.rv{opacity:0;transform:translateY(18px)}
+.rv.rv-in{opacity:1;transform:none;transition:opacity 450ms var(--ease),transform 450ms var(--ease)}
+
+@media (max-width:1023px){
+  .xhero{height:auto;max-height:none;min-height:0}
+  .xgrid{grid-template-columns:1fr;grid-template-areas:"copy" "stage" "ctl";grid-template-rows:auto;padding-top:44px;padding-bottom:36px;row-gap:0}
+  .xcopy{max-width:600px}
+  .xstage{height:auto;padding:20px 0 40px}
+  .xbottle{height:min(52vh,460px)}
+  .xfloor{display:none}
+  .xctl{padding-top:0}
+  .xanat{height:280vh}
+  .xa-grid{grid-template-columns:1fr;grid-template-rows:52% 48%;gap:0;padding-top:64px}
+  .xa-btl .xbottle{height:min(40vh,360px)}
+  .xa-text{min-height:0;height:100%}
+  .xa-intro,.xa-stage{justify-content:flex-start}
+  .xa-layer{width:100vw;height:60vh;top:auto;bottom:0;-webkit-mask-image:linear-gradient(0deg,#000 40%,transparent 100%);mask-image:linear-gradient(0deg,#000 40%,transparent 100%)}
+  .xw-grid{grid-template-columns:1fr;gap:28px}
+  .xw-tabs{display:flex;overflow-x:auto;border:0;gap:22px;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut)}
+  .xw-tabs::-webkit-scrollbar{display:none}
+  .xw-tab{border:0;white-space:nowrap;font-size:22px;padding:6px 0;min-height:44px}
+  .xw-tab i{display:none}
+  .xw-tab.on{box-shadow:inset 0 -1px 0 var(--wacc)}
+  .xpyr{grid-template-columns:1fr;gap:32px}
+}
+@media (max-width:767px){
+  .xcopy h1{font-size:38px;margin:10px 0 12px}
+  .xcopy p{font-size:16px;margin-bottom:22px}
+  .xcopy .ctas .btn{flex:1;padding:0 14px}
+  .xbottle{height:min(46vh,380px)}
+  .xnotes{gap:12px;flex-wrap:wrap;min-height:72px}
+  .xnote{grid-template-columns:40px 1fr;gap:8px}
+  .xnote .im{width:40px;height:40px}
+  .xnote b{font-size:16px}
+  .xspray{width:100%;justify-content:flex-start}
+  .xhero .cap{position:static;display:block;padding:0 var(--gut) 14px}
+  .xanat{height:260vh}
+  .xa-steps{display:none}
+  .xa-stage .nn{font-size:28px}
+  .xa-text h2{font-size:30px}
+  .xworlds{padding:64px 0}
+  .xw-stage{grid-template-columns:1fr}
+  .xw-item{grid-template-columns:64px 1fr auto}
+  .xp-tier{padding:14px 16px}
+  .xp-tier:nth-child(1),.xp-tier:nth-child(2){width:100%}
+  .xp-tier small{display:none}
+  .xp-notes{grid-template-columns:repeat(3,1fr);gap:8px}
+  .xp-note span{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.xspray .ring::after{display:none}.xbottle{transform:none!important}}
+.xp-panel[hidden]{display:none}
+.xw-photos{align-self:start;width:100%}
+.xw-stage>*{min-width:0}
+.xw-grid>*,.xa-grid>*,.xgrid>*,.xpyr>*{min-width:0}

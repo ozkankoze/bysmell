@@ -4,6 +4,38 @@
 const UI = { pdp:{}, finder:{step:0,a:{}}, co:{step:1,d:{}}, plp:{}, store:{} };
 
 /* ---------------- ANA SAYFA ---------------- */
+function anatomyHTML(){
+  const p = P("p01"); if(!p||!p.published) return "";
+  const st = [["top","Üst notalar","İlk 15 dakika","Parlak ve uçucu; kokunun ilk selamı.","ferah"],["heart","Orta notalar","15 dakika – 3 saat","Kokunun karakterini taşıyan kalp.","ciceksi"],["base","Alt notalar","3 saat ve sonrası","Tende kalan sıcak, kalıcı iz.","oryantal"]];
+  return `<section class="xanat" id="xanat" data-stage="-1" aria-label="Ambre Lumière nota anatomisi">
+    <div class="xa-sticky">
+      ${st.map(([k,,,,f],i)=>`<div class="xa-layer l${i+1}" data-depth="${[.6,1,.4][i]}" aria-hidden="true">${familyPhoto(f,{sizes:"30vw"})}</div>`).join("")}
+      <div class="wrap xa-grid">
+        <div class="xa-btl">${XP.bottleHTML("lazy")}</div>
+        <div class="xa-text">
+          <div class="xa-intro"><div class="eyebrow gold">Bir şişenin içindeki zaman</div><h2>Ambre Lumière'i katman katman keşfedin.</h2><p>Aşağı kaydırın: kapak açılır, notalar zamanla ortaya çıkar.</p></div>
+          ${st.map(([k,t,w,d],i)=>`<div class="xa-stage"><div class="eyebrow">${t} · ${w}</div><div class="nn">${p.notes[k].map(esc).join(", ")}</div><p>${d}</p>${i===2?`<div><a class="btn light sm" href="#/urun/${p.slug}">Ambre Lumière'i incele</a></div>`:""}</div>`).join("")}
+        </div>
+      </div>
+      <div class="xa-steps" aria-hidden="true"><span>Üst</span><span>Orta</span><span>Alt</span></div>
+      <div class="xa-bar" aria-hidden="true"><i></i></div>
+    </div>
+  </section>`;
+}
+function worldsHTML(){
+  const f0 = UI.world || "oryantal", w = XP.WORLDS[f0];
+  return `<section class="xworlds" id="xworlds" style="--wbg:${w.bg};--wacc:${w.acc}" aria-label="Koku dünyaları">
+    <div class="wrap xw-grid">
+      <div class="xw-left"><div class="eyebrow">Koku dünyaları</div><h2>Bir dünya seçin.</h2>
+        <div class="xw-tabs" role="tablist" aria-label="Koku aileleri">${Object.entries(FAMILIES).map(([k,F])=>`<button class="xw-tab ${k===f0?'on':''}" role="tab" aria-selected="${k===f0}" tabindex="${k===f0?0:-1}" data-f="${k}">${F.label}<i></i></button>`).join("")}</div>
+        <a class="link" href="#/koku-bulucu">Emin değil misiniz? Kokunu Bul ${ic("arrow")}</a></div>
+      <div class="xw-stage" role="tabpanel">
+        <div class="xw-photos">${Object.keys(FAMILIES).map(k=>`<div class="xw-photo ${k===f0?'on':''}" data-f="${k}">${familyPhoto(k,{sizes:"(max-width:1023px) 100vw, 36vw"})}</div>`).join("")}</div>
+        <div class="xw-content" aria-live="polite">${XP.worldInner(f0)}</div>
+      </div>
+    </div>
+  </section>`;
+}
 on(/^\/$/, ()=>{
   setMeta("", "Karakterinizi tamamlayan kokuları keşfedin. Bysmell için hazırlanmış bağımsız konsept e-ticaret demosu.");
   const c = DB.content;
@@ -15,15 +47,29 @@ on(/^\/$/, ()=>{
   const banner = (c.banners||[]).find(b=>b.active);
   const cats = [["kadin","Kadın","#/kategori/kadin"],["erkek","Erkek","#/kategori/erkek"],["unisex","Unisex","#/kategori/unisex"],["hediye","Hediye","#/hediye"]];
   return `
-  <section class="hero" aria-label="Kampanya">
-    <picture><source media="(max-width:767px)" srcset="${IMG_DIR}hero-mobile.webp" width="1122" height="1402"><img src="${IMG_DIR}hero-desktop.webp" width="1672" height="941" alt="Traverten yüzeyde parfüm şişeleri — temsili kampanya görseli" fetchpriority="high" loading="eager" decoding="async"></picture>
-    <div class="wrap" style="width:100%"><div class="copy">
-      <div class="eyebrow">${esc(c.heroEyebrow)}</div>
-      <h1>${esc(c.heroTitle)}</h1>
-      <p>${esc(c.heroText)}</p>
-      <div class="ctas"><a class="btn light" href="#/parfumler">Parfümleri Keşfet</a><a class="btn line-light" href="#/koku-bulucu">Kokunu Bul</a></div>
-    </div></div>
-    <span class="cap">Temsili kampanya görseli</span>
+  <section class="xhero" id="xhero" aria-label="Kampanya ve koku deneyimi">
+    <div class="xbg" aria-hidden="true"><img src="${IMG_DIR}hero-desktop.webp" width="1672" height="941" alt="" decoding="async" fetchpriority="high"></div>
+    <div class="xbeam" aria-hidden="true"></div><div class="xfloor" aria-hidden="true"></div>
+    <canvas class="xmist" aria-hidden="true"></canvas>
+    <div class="wrap xgrid">
+      <div class="xcopy">
+        <div class="eyebrow">${esc(c.heroEyebrow)}</div>
+        <h1>${esc(c.heroTitle)}</h1>
+        <p>${esc(c.heroText)}</p>
+        <div class="ctas"><a class="btn light" href="#/parfumler">Parfümleri Keşfet</a><a class="btn line-light" href="#/koku-bulucu">Kokunu Bul</a></div>
+      </div>
+      <div class="xstage" role="button" tabindex="0" aria-label="Şişeye dokunarak görsel sıkma simülasyonunu başlatın">
+        <div class="xbwrap">${XP.bottleHTML()}<div class="xrefl" aria-hidden="true">${XP.bottleHTML("lazy")}</div><div class="xshadow" aria-hidden="true"></div></div>
+      </div>
+      <div class="xctl">
+        <button class="xspray" id="x-spray" type="button" aria-pressed="false"><i class="ring">${ic("drop")}</i><span>Kokuyu Deneyimle</span></button>
+        <p class="xhint">Görsel bir koku simülasyonudur · şişeye de dokunabilirsiniz.</p>
+        <div class="xnotes">${[["Amber","koku-oryantal","62% 62%"],["Vanilya","koku-oryantal","34% 30%"],["Sandal ağacı","koku-odunsu","40% 50%"]].map(([n,f,pos])=>`<div class="xnote"><span class="im">${imgTag(f, n+" notası — temsili görsel", {sizes:"52px"}).replace("<img ",`<img style="transform:scale(2.2);transform-origin:${pos}" `)}</span><span><b>${n}</b><small>Alt nota</small></span></div>`).join("")}</div>
+        <a class="btn gold xcta" href="#/urun/ambre-lumiere" tabindex="-1">Parfümü Keşfet ${ic("arrow")}</a>
+        <span id="x-status" class="sr" aria-live="polite"></span>
+      </div>
+    </div>
+    <span class="cap">Ambre Lumière · temsili konsept görsel</span>
   </section>
 
   <section class="sec tight">
@@ -40,28 +86,13 @@ on(/^\/$/, ()=>{
     </div>
   </section>
 
-  <section class="discover" aria-label="Koku keşfi">
-    <div class="mosaic">${["ferah","ciceksi","odunsu","oryantal"].map(f=>`<a href="#/koku-ailesi/${f}"><div class="fill">${familyPhoto(f,{sizes:"(max-width:1023px) 50vw, 28vw"})}</div><span class="lbl">${FAMILIES[f].label}</span></a>`).join("")}</div>
-    <div class="copy">
-      <div class="eyebrow">Koku keşfi</div>
-      <h2>Hangi koku sizi anlatıyor?</h2>
-      <p>Beş kısa soruyla karakterinize ve zevkinize en yakın üç kokuyu, nedenleriyle birlikte keşfedin.</p>
-      <ol class="qs"><li>Tarzınız ve sevdiğiniz koku ailesi</li><li>Kullanacağınız anlar ve yoğunluk</li><li>Size özel üç öneri</li></ol>
-      <div><a class="btn gold" href="#/koku-bulucu">Kokunu Bul ${ic("arrow")}</a></div>
-    </div>
-  </section>
+  ${anatomyHTML()}
+  ${worldsHTML()}
 
   ${sig?`<section class="signature"><div class="wrap inner">
     <div><div class="eyebrow">Özel koleksiyon</div><h2>${esc(banner?banner.title:sig.name)}</h2><p>${esc(banner?banner.text:sig.desc)}</p><a class="btn" href="${esc(banner?banner.link:"#/koleksiyon/"+sig.id)}">Koleksiyonu incele</a></div>
     <div class="row">${sigItems.map(p=>`<a href="#/urun/${p.slug}"><div class="im">${productPhoto(p,{sizes:"(max-width:767px) 72vw, 22vw"})}</div><span><b>${esc(p.name)}</b>${fmtTL(minPrice(p))}’den</span></a>`).join("")}</div>
   </div></section>`:""}
-
-  <section class="sec">
-    <div class="wrap">
-      <div class="sec-head"><div><div class="eyebrow">Koku aileleri</div><h2>Notaların dilini keşfedin</h2></div><a class="link" href="#/koku-rehberi">Koku rehberi ${ic("arrow")}</a></div>
-      <div class="famlist">${Object.entries(FAMILIES).map(([k,f])=>`<a class="famc" href="#/koku-ailesi/${k}"><div class="ic">${familyPhoto(k)}</div><h4>${f.label}</h4><p>${f.desc}</p></a>`).join("")}</div>
-    </div>
-  </section>
 
   <section class="edit">
     <div class="img"><div class="fill">${scene("editorial-koku-kesfi","Parfüm deneyimi — temsili editoryal görsel",{sizes:"(max-width:1023px) 100vw, 55vw"})}</div></div>
@@ -266,10 +297,14 @@ on(/^\/urun\/([\w-]+)$/, (r,m)=>{
   </div>
 
   <section class="sec dark"><div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Koku piramidi</div><h2>Zamanla açılan bir hikâye</h2></div><p class="muted">Üst notalar ilk anı, orta notalar karakteri, alt notalar kalıcı izi taşır.</p></div>
-    <div class="pyr2">${tiers.map(([k,t,d])=>{ const fams=[...new Set(p.notes[k].map(noteFamily))].slice(0,2); return `<div class="tier2"><div><h3>${t}</h3><div class="when">${d}</div></div>
-      <div class="names">${p.notes[k].map(n=>`<a href="#/parfumler?${k}=${encodeURIComponent(n)}">${esc(n)}</a>`).join(`<span> · </span>`)}</div>
-      <div class="ims">${fams.map(f=>`<div>${familyPhoto(f,{sizes:"104px"})}</div>`).join("")}</div></div>`;}).join("")}</div>
+    <div class="sec-head"><div><div class="eyebrow">Koku piramidi</div><h2>Zamanla açılan bir hikâye</h2></div><p class="muted">Bir katmana dokunun; o katmandaki notalar ortaya çıksın.</p></div>
+    <div class="xpyr" id="xpyr">
+      <div class="xp-tiers" role="tablist" aria-label="Koku piramidi katmanları">${tiers.map(([k,t,d],i)=>`<button class="xp-tier" role="tab" data-k="${k}" aria-controls="xp-${k}" aria-selected="false"><span class="n">0${i+1}</span><b>${t}</b><small>${d}</small></button>`).join("")}</div>
+      <div class="xp-panels">${tiers.map(([k,t,d])=>`<div class="xp-panel" id="xp-${k}" role="tabpanel" data-k="${k}" ${k==="top"?"":"hidden"}>
+        <div class="eyebrow">${t} · ${d}</div>
+        <div class="xp-notes">${p.notes[k].slice(0,3).map((n,i)=>`<a class="xp-note" href="#/parfumler?${k}=${encodeURIComponent(n)}"><span class="im">${familyPhoto(noteFamily(n),{sizes:"(max-width:767px) 30vw, 14vw"}).replace("<img ",`<img style="transform:scale(${i?1.7:1});transform-origin:${["50% 50%","72% 62%","28% 40%"][i]}" `)}</span><span>${esc(n)}</span></a>`).join("")}</div>
+        <p>${{top:"Parfüm tene sıkıldığı anda hissedilen, parlak ve uçucu notalar.",heart:"Üst notalar dağıldıktan sonra ortaya çıkan, kokunun karakterini belirleyen kalp.",base:"Saatlerce tende kalan, kokunun kalıcı imzasını oluşturan sıcak taban."}[k]}</p></div>`).join("")}</div>
+    </div>
   </div></section>
 
   <section class="sec white"><div class="wrap pdp-detail">
