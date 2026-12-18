@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+# Bu demo indekslenmez: tüm yanıtlarda X-Robots-Tag: noindex ve sayfada meta robots noindex var.
+# Tarama engellenmedi ki botlar noindex talimatını görebilsin.
