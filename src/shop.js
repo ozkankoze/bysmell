@@ -207,7 +207,7 @@ on(/^\/koleksiyon\/([\w-]+)$/, (r,m)=>{ const c=DB.content.collections.find(c=>c
 on(/^\/koleksiyonlar$/, ()=>{
   setMeta("Koleksiyonlar","Bysmell konsept koleksiyonları.");
   return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Koleksiyonlar</span></div><h1>Koleksiyonlar</h1><p>Her koleksiyon bir ruh hâlini, bir saati, bir mevsimi anlatır.</p></div></section>
-  <div class="wrap" style="padding:24px 0 112px;display:grid;gap:96px">${DB.content.collections.map(c=>{ const items=c.items.map(P).filter(p=>p&&p.published); if(!items.length) return ""; return `
+  <div class="wrap" style="padding-top:24px;padding-bottom:112px;display:grid;gap:96px">${DB.content.collections.map(c=>{ const items=c.items.map(P).filter(p=>p&&p.published); if(!items.length) return ""; return `
     <section><div class="sec-head"><div><h2>${esc(c.name)}</h2><p class="muted" style="margin-top:10px;max-width:520px">${esc(c.desc)}</p></div><a class="link" href="#/koleksiyon/${c.id}">Koleksiyonu incele ${ic("arrow")}</a></div>
     <div class="grid">${items.slice(0,4).map(p=>pcard(p)).join("")}</div></section>`;}).join("")}</div>`;
 });
@@ -520,7 +520,7 @@ on(/^\/favoriler$/, ()=>{
   setMeta("Favorilerim");
   const items = DB.favs.map(P).filter(p=>p&&p.published);
   return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Favoriler</span></div><h1>Favorilerim</h1><p>${items.length} ürün · Bu tarayıcıda saklanır, sayfa yenilendiğinde korunur.</p></div></section>
-  <div class="wrap" style="padding:50px 0 120px">${items.length?`<div class="grid">${items.map(p=>pcard(p)).join("")}</div>`:`<div class="empty">${ic("heart")}<h4>Henüz favori eklemediniz</h4><p class="muted small">Ürün kartlarındaki kalp simgesiyle favorilerinizi oluşturun.</p><a class="btn sm" href="#/parfumler">Parfümleri keşfet</a></div>`}</div>`;
+  <div class="wrap" style="padding-top:50px;padding-bottom:120px">${items.length?`<div class="grid">${items.map(p=>pcard(p)).join("")}</div>`:`<div class="empty">${ic("heart")}<h4>Henüz favori eklemediniz</h4><p class="muted small">Ürün kartlarındaki kalp simgesiyle favorilerinizi oluşturun.</p><a class="btn sm" href="#/parfumler">Parfümleri keşfet</a></div>`}</div>`;
 });
 
 /* ---------------- SEPET ---------------- */
@@ -713,7 +713,7 @@ on(/^\/siparis-takip$/, r=>{
   const no = (r.q.no||"").toUpperCase(); const o = no && DB.orders.find(x=>x.no===no);
   const flow = ["new","prep","ship","done"];
   return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Sipariş Takibi</span></div><h1>Sipariş takibi</h1><p>Sipariş numaranızla durumunu görüntüleyin (örn. demo siparişiniz: BYS-1001).</p></div></section>
-  <div class="wrap" style="padding:50px 0 120px;max-width:760px">
+  <div class="wrap" style="padding-top:50px;padding-bottom:120px;max-width:760px">
    <form data-form="track" style="display:flex;gap:10px"><label class="sr" for="tno">Sipariş no</label><input id="tno" name="no" class="mini-in" style="flex:1;height:52px;font-size:15px;padding:0 16px" placeholder="BYS-1001" value="${esc(no)}"><button class="btn" type="submit">Sorgula</button></form>
    ${no? o? `<div class="panel-card" style="margin-top:30px;display:grid;gap:18px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px"><h3>${o.no}</h3><span class="st ${STATUS_CLS[o.status]}">${STATUS[o.status]}</span></div>
       ${o.status==="cancel"?`<p class="muted">Bu sipariş iptal edilmiştir.</p>`:`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${flow.map((f,i)=>`<div style="border-top:3px solid ${i<=flow.indexOf(o.status)?'var(--gold)':'var(--line)'};padding-top:8px;font-size:12px;${i<=flow.indexOf(o.status)?'':'color:var(--muted)'}">${o.delivery.method==="pickup"&&f==="ship"?"Mağazada hazır":STATUS[f]}</div>`).join("")}</div>`}
@@ -729,7 +729,7 @@ on(/^\/hesap(?:\/([\w-]+))?$/, (r,m)=>{
   setMeta("Hesabım");
   const tab = m[1]||"profil";
   if(!DB.user) return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>Hesabım</span></div><h1>Hesabım</h1></div></section>
-   <div class="wrap two" style="padding:50px 0 120px;gap:40px;align-items:start">
+   <div class="wrap two" style="padding-top:50px;padding-bottom:120px;gap:40px;align-items:start">
     <form class="panel-card" data-form="login" style="display:grid;gap:16px"><h3>Demo giriş</h3><p class="small muted">Gerçek hesap açılmaz, parola istenmez. Bilgiler yalnızca bu tarayıcıda saklanır.</p>
       <div class="field"><label for="lg-name">Ad soyad</label><input id="lg-name" name="name" required placeholder="Demo Müşteri"></div>
       <div class="field"><label for="lg-email">E-posta</label><input id="lg-email" name="email" type="email" required placeholder="demo@ornek.test"></div>
@@ -792,7 +792,7 @@ const PAGES = {
 };
 on(/^\/sayfa\/([\w-]+)$/, (r,m)=>{
   const pg = PAGES[m[1]]; if(!pg) return notFound(); setMeta(pg[0]);
-  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>${pg[0]}</span></div><h1>${pg[0]}</h1></div></section><div class="wrap prose" style="padding:50px 0 120px;max-width:780px;display:grid;gap:18px;font-size:16px;line-height:1.75">${pg[1]}</div>`;
+  return `<section class="phead"><div class="wrap"><div class="crumbs"><a href="#/">Ana sayfa</a><span>/</span><span>${pg[0]}</span></div><h1>${pg[0]}</h1></div></section><div class="wrap prose" style="padding-top:50px;padding-bottom:120px;max-width:780px;display:grid;gap:18px;font-size:16px;line-height:1.75">${pg[1]}</div>`;
 });
 
 /* finder render after route */
